@@ -1,0 +1,11 @@
+<section id="method" data-transition="fade">
+<p class="eyebrow">THE APPROACH</p>
+<h2 style="margin-top:16px">Measured data, one recipe, one number</h2>
+<div class="cards">
+<div class="card" style="--i:0"><p class="step">1 · DATA</p><h3>Public CW radar recordings</h3><p class="text">TSMS-Drone dataset, 2.495 GHz. A hovering Inspire 2 and a corner reflector. 500 recordings of 0.25 s each, at 4, 10 and 16 m.</p></div>
+<div class="card" style="--i:1"><p class="step">2 · SPECTROGRAM</p><h3>Same processing for both</h3><p class="text">Shift the carrier to 0 Hz. Short-time Fourier transform with a Hann window, 32 Hz bins.</p></div>
+<div class="card" style="--i:2"><p class="step">3 · METRIC</p><h3>Off-zero energy fraction</h3><p class="text">Share of power between 64 Hz and 1 kHz from the carrier. One number per recording.</p></div>
+</div>
+<p class="formula">Separated if the drone’s 25th percentile is above the reflector’s 75th percentile</p>
+<aside>We use the public TSMS drone dataset: a continuous-wave radar at 2.5 gigahertz, with a DJI Inspire 2 hovering and a corner reflector as the stationary reference. There are 500 short recordings of each at every distance. Every recording gets the same processing: shift the carrier to zero, compute a spectrogram, and then one number, the fraction of energy that lies away from zero Doppler. We call a distance separated when the middle half of the drone values lies entirely above the middle half of the reflector values. We fixed these settings before comparing the groups. (About 45 seconds.)</aside>
+</section>

@@ -2,3 +2,6 @@ numpy
 scipy
 matplotlib
 h5py
+# report and status PDFs only
+reportlab==4.2.5
+pyphen

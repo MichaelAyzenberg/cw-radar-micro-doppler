@@ -10,3 +10,15 @@ __pycache__/
 *.pyc
 .DS_Store
 .claude/
+
+# Submission PDFs are kept; other PDFs stay out
+!submission/*.pdf
+
+# Build leftovers
+report/figures/eq/
+report/figures/fig4_fine_spectrum.png
+report/figures/fig5_distance_trends.png
+*.zip
+
+# Accidental nested clone of this repository
+/cw-radar-micro-doppler/
