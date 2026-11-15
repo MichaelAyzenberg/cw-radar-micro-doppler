@@ -1,0 +1,764 @@
+<title>Micro-Doppler Across Distance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: a lab notebook. One reading column, a sticky step list beside it on wide screens,
+   figures as flat instrument panels, "Why" notes set off by a tinted ground. */
+:root{
+  --bg:#f3f6f8; --surface:#ffffff; --fg:#15222c; --muted:#566773; --rule:#d3dce2;
+  --accent:#0a6f83; --accent-soft:#e0f0f3;
+  --drone:#c0392b; --ref:#34495e; --ctrl:#2478b8; --comb:#8e44ad;
+  --why-bg:#fff6dd; --why-edge:#d9a514; --panel:#fbfcfd; --band:rgba(21,34,44,.10);
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e151b; --surface:#151f27; --fg:#e2eaef; --muted:#93a4af; --rule:#2a3843;
+  --accent:#55c4d6; --accent-soft:#143039;
+  --drone:#ee6a5b; --ref:#a9bccb; --ctrl:#5fb0ea; --comb:#c58be0;
+  --why-bg:#2a2412; --why-edge:#c79a1e; --panel:#111a21; --band:rgba(226,234,239,.12);
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0e151b; --surface:#151f27; --fg:#e2eaef; --muted:#93a4af; --rule:#2a3843;
+  --accent:#55c4d6; --accent-soft:#143039;
+  --drone:#ee6a5b; --ref:#a9bccb; --ctrl:#5fb0ea; --comb:#c58be0;
+  --why-bg:#2a2412; --why-edge:#c79a1e; --panel:#111a21; --band:rgba(226,234,239,.12);
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 80px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0 48px}
+@media (min-width:1100px){ .wrap{grid-template-columns:200px minmax(0,1fr)} }
+nav.toc{display:none}
+@media (min-width:1100px){
+  nav.toc{display:block;position:sticky;top:calc(env(safe-area-inset-top, 0px) + 24px);align-self:start;font-size:14px;line-height:1.35}
+  nav.toc a{display:block;padding:5px 0 5px 12px;border-left:2px solid var(--rule);color:var(--muted);text-decoration:none}
+  nav.toc a:hover,nav.toc a:focus-visible{color:var(--fg);border-left-color:var(--accent)}
+  nav.toc .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+}
+main{min-width:0;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:18px;min-width:0}
+p,ul,ol,table,figure{margin:0}
+p,li{max-width:68ch}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,56px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,34px);padding-top:10px;border-top:2px solid var(--fg)}
+h3{font-size:22px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:20px;line-height:1.5;max-width:60ch}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.num{font-family:var(--mono);font-size:.9em}
+.num,td,th{font-variant-numeric:tabular-nums}
+
+.answer{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.answer div{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.answer .d{font-family:var(--display);font-size:28px;font-weight:600}
+.answer .v{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;width:max-content}
+.tag.ok{color:var(--accent)} .tag.weak{color:var(--why-edge)}
+
+.why{background:var(--why-bg);border-left:3px solid var(--why-edge);padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.why .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.plain{border:1px dashed var(--rule);padding:12px 16px;color:var(--fg)}
+.plain .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:4px}
+
+.eq{font-family:var(--mono);font-size:16px;background:var(--surface);border:1px solid var(--rule);padding:12px 16px;overflow-x:auto;white-space:nowrap}
+.eq small{display:block;white-space:normal;font-family:var(--body);font-size:14px;color:var(--muted);margin-top:6px;line-height:1.45}
+
+figure.fig{background:var(--panel);border:1px solid var(--rule);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+figure.fig figcaption{font-size:14px;color:var(--muted);line-height:1.45;max-width:80ch}
+.figtitle{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sim{color:var(--why-edge)}
+canvas{display:block;width:100%;height:300px}
+canvas.tall{height:360px} canvas.short{height:220px}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+.row>*{flex:1 1 300px;min-width:0}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font-size:14px}
+.controls label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.controls output{font-family:var(--mono);min-width:7ch}
+input[type=range]{accent-color:var(--accent);width:170px;max-width:100%}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+button,.seg button{font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--rule);padding:6px 12px;border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 18px;font-size:14px}
+.readout div{display:flex;flex-direction:column}
+.readout b{font-family:var(--mono);font-weight:500;font-size:18px}
+.readout span{color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:15px;width:100%}
+th,td{padding:7px 12px 7px 0;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
+.steps{counter-reset:step}
+.step>h3::before{counter-increment:step;content:"Step " counter(step);display:block;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;font-weight:500}
+.step{padding-top:26px;border-top:1px solid var(--rule)}
+pre{font-family:var(--mono);font-size:13.5px;background:var(--surface);border:1px solid var(--rule);padding:12px 14px;overflow-x:auto;margin:0;line-height:1.5}
+dl{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:8px 20px;margin:0;font-size:15.5px}
+dt{font-weight:600} dd{margin:0;max-width:62ch}
+@media (max-width:560px){ dl{grid-template-columns:1fr;gap:2px} dd{margin-bottom:10px} canvas{height:250px} canvas.tall{height:300px} body{font-size:16px} }
+footer{font-size:14px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Sections">
+  <div class="lbl">Start</div>
+  <a href="#top">The question</a><a href="#idea">The idea</a><a href="#data">The measurements</a>
+  <div class="lbl">Process</div>
+  <a href="#step1">1 Inspect the files</a><a href="#step2">2 Find zero Doppler</a><a href="#step3">3 Spectrogram</a><a href="#step4">4 One number per recording</a><a href="#step5">5 Repeat and compare</a><a href="#step6">6 Control drone</a><a href="#step7">7 Blade model</a>
+  <div class="lbl">Wrap-up</div>
+  <a href="#caveats">Limits</a><a href="#status">Where it stands</a><a href="#glossary">Glossary</a><a href="#repro">Reproduce</a>
+</nav>
+
+<main>
+<section id="top">
+  <div class="eyebrow">RADAR Principles 0510-7204-01 · Part B · Project 016</div>
+  <h1>Can a radar tell a hovering drone from a piece of metal?</h1>
+  <p class="lede">A hovering drone does not move toward or away from the radar, so its body looks like any stationary object. Its spinning blades do move. This project measures how far away that blade signature still separates a drone from a stationary corner reflector, using 4,500 real recordings.</p>
+  <figure class="fig">
+    <div class="figtitle">Measured · same radar, same distance (4 m), two targets</div>
+    <div class="row">
+      <div><canvas id="heroA" class="short" role="img" aria-label="Spectrogram of the Inspire 2 drone at 4 m: bright line at zero Doppler plus horizontal lines on both sides"></canvas></div>
+      <div><canvas id="heroB" class="short" role="img" aria-label="Spectrogram of the corner reflector at 4 m: bright line at zero Doppler only"></canvas></div>
+    </div>
+    <figcaption>Each picture shows 0.25 s of radar signal. Up and down is Doppler frequency (motion); the bright line in the middle is zero motion. The drone (left) has extra horizontal lines above and below it. The reflector (right) has none. Everything on this page is about turning that visible difference into a number and testing it.</figcaption>
+  </figure>
+  <div class="answer" role="group" aria-label="Result by distance">
+    <div><span class="d">4 m</span><span class="tag ok">clear separation</span><span class="v">drone 15.8 dB above reflector</span></div>
+    <div><span class="d">10 m</span><span class="tag ok">clear separation</span><span class="v">drone 4.1 dB above reflector</span></div>
+    <div><span class="d">16 m</span><span class="tag weak">passes, but weak</span><span class="v">1.7 dB, of which about 1.0 dB is not the drone</span></div>
+  </div>
+  <p>Short version: the proposal's test is passed at all three distances, but only 4 m and 10 m are convincing. At 16 m most of the margin comes from a difference between recording sessions, which a control measurement exposed. A physical blade model predicts where the drone's signature should end (1,355 Hz) and the data agree (about 1,400 Hz).</p>
+</section>
+
+<section id="idea">
+  <h2>The idea</h2>
+  <h3>Motion changes the frequency of the echo</h3>
+  <p>A radar sends a radio wave and listens to the echo. If the target moves toward the radar, the echo comes back at a slightly higher frequency; if it moves away, slightly lower. This shift is the Doppler frequency, and it depends only on the speed along the line between radar and target.</p>
+  <div class="eq">f<sub>D</sub> = 2·v / λ
+    <small>f<sub>D</sub> Doppler shift in Hz · v speed toward the radar in m/s · λ wavelength. This radar transmits at 2.495 GHz, so λ = c / f = 0.1202 m. The factor 2 is there because the wave travels to the target and back.</small></div>
+  <figure class="fig">
+    <div class="figtitle sim">Illustration · drag the speed</div>
+    <canvas id="dopC" class="short" role="img" aria-label="Animation of a transmitted wave and its echo; the echo is compressed or stretched as the target speed changes"></canvas>
+    <div class="controls">
+      <label for="dopV">Speed toward radar <input type="range" id="dopV" min="-100" max="100" step="0.5" value="1.5"><output id="dopVo"></output></label>
+      <span class="seg" role="group" aria-label="Examples">
+        <button type="button" data-v="1.5">Walking person</button>
+        <button type="button" data-v="0">Hovering drone body</button>
+        <button type="button" data-v="81.4">Inspire 2 blade tip</button>
+      </span>
+    </div>
+    <div class="readout"><div><b id="dopF"></b><span>Doppler shift at 2.495 GHz</span></div><div><b id="dopR"></b><span>shift as a fraction of the carrier</span></div></div>
+    <figcaption>The wave compression is exaggerated so you can see it. In reality even a blade tip at 81 m/s shifts a 2.495 GHz wave by about 1.4 kHz, roughly half a part per million.</figcaption>
+  </figure>
+
+  <h3>A hovering drone still has moving parts</h3>
+  <p>In hover the drone body has v = 0, so its echo sits at f<sub>D</sub> = 0, exactly where walls, the ground and a metal reflector also sit. The blades are different. Each blade tip sweeps toward the radar, then away, over and over. That produces Doppler on both sides of zero, called micro-Doppler.</p>
+  <div class="eq">v<sub>tip</sub> = 2π·L·f<sub>rot</sub> &nbsp;&nbsp;&nbsp; f<sub>max</sub> = 2·v<sub>tip</sub> / λ = (4π·L / λ)·f<sub>rot</sub> &nbsp;&nbsp;&nbsp; f<sub>bp</sub> = N<sub>b</sub>·f<sub>rot</sub>
+    <small>L blade length (hub to tip) · f<sub>rot</sub> rotor turns per second · f<sub>max</sub> largest Doppler, reached when the tip moves straight at the radar · f<sub>bp</sub> blade-passage rate, how often a blade passes the same position · N<sub>b</sub> blades per rotor (2 on the Inspire 2). Source: Chen et al., 2006.</small></div>
+  <figure class="fig">
+    <div class="figtitle sim">Illustration · one rotor seen from above, slowed down</div>
+    <div class="row">
+      <div><canvas id="rotC" role="img" aria-label="Top view of a spinning two-blade rotor with the radar on the left; the tip moving toward the radar is highlighted"></canvas></div>
+      <div><canvas id="rotT" role="img" aria-label="Doppler of each blade tip over one rotation: two sine curves in opposite phase"></canvas></div>
+    </div>
+    <div class="controls">
+      <label for="rotF">Rotor speed <input type="range" id="rotF" min="20" max="120" step="1" value="68"><output id="rotFo"></output></label>
+      <label for="rotL">Blade length <input type="range" id="rotL" min="5" max="25" step="0.05" value="19.05"><output id="rotLo"></output></label>
+      <span class="seg" role="group" aria-label="Radar frequency">
+        <button type="button" id="rotG1" aria-pressed="true">2.495 GHz (this radar)</button>
+        <button type="button" id="rotG2" aria-pressed="false">24 GHz</button>
+      </span>
+      <button type="button" id="rotPlay" aria-pressed="true">Pause</button>
+    </div>
+    <div class="readout">
+      <div><b id="rotV"></b><span>tip speed</span></div>
+      <div><b id="rotM"></b><span>max Doppler f<sub>max</sub></span></div>
+      <div><b id="rotB"></b><span>blade-passage rate f<sub>bp</sub></span></div>
+    </div>
+    <figcaption>Left: the tip moving toward the radar gives positive Doppler, the other tip negative. Right: Doppler of the two tips during one rotation. The starting values are the ones measured for the Inspire 2 later on this page (68 turns per second, 19.05 cm blades). Points closer to the hub move slower, so a real blade fills in everything between zero and f<sub>max</sub>.</figcaption>
+  </figure>
+  <div class="plain"><span class="k">In plain words</span>The body of a hovering drone is silent in Doppler. The blades hum. The project asks how far away the radar can still hear the hum above its own noise.</div>
+</section>
+
+<section id="data">
+  <h2>The measurements</h2>
+  <p>The project uses a public dataset, TSMS-Drone (Han and Jung, 2026). The authors recorded four drones and one corner reflector with a continuous-wave (CW) radar at distances from 2 m to 30 m. A CW radar transmits one steady tone and measures Doppler only; it does not measure range, so the distance comes from the dataset labels.</p>
+  <div class="tbl"><table>
+    <tr><th>Quantity</th><th>Value</th><th>Where it comes from</th></tr>
+    <tr><td>Radar carrier</td><td class="num">2.495 GHz (λ = 0.1202 m)</td><td>TSMS paper</td></tr>
+    <tr><td>Sample rate</td><td class="num">65,536 samples/s</td><td>TSMS paper, consistent with the files</td></tr>
+    <tr><td>One recording</td><td class="num">16,384 complex samples = 0.25 s</td><td>checked in the files</td></tr>
+    <tr><td>Reference tone</td><td class="num">+1,024 Hz</td><td>paper, confirmed in every file checked</td></tr>
+    <tr><td>Recordings</td><td class="num">500 per target per distance</td><td>counted in the folders</td></tr>
+    <tr><td>Targets used here</td><td>Inspire 2 (drone), corner reflector (reference), Mavic 2 Pro (control)</td><td>project choice</td></tr>
+    <tr><td>Distances used here</td><td class="num">4, 10, 16 m</td><td>project proposal</td></tr>
+    <tr><td>Drone position</td><td>hovering at 1.5 m height, facing the sensors</td><td>TSMS paper</td></tr>
+  </table></div>
+  <div class="why"><span class="k">Why a corner reflector</span><span>A corner reflector is a metal shape that sends radar energy straight back, with no moving parts. It is the cleanest example of "a stationary thing". Anything the drone shows that the reflector does not is a candidate for a drone signature.</span></div>
+</section>
+
+<section class="steps" id="process">
+  <h2>The process, step by step</h2>
+
+  <div class="step" id="step1"><section>
+    <h3>Inspect the files before trusting them</h3>
+    <p>Each recording is a MATLAB file holding one variable, <code>data</code>: 16,384 complex numbers. A complex sample has two parts, I and Q, which together record both the strength and the phase of the echo. Having both parts is what lets us tell positive Doppler (approaching) from negative (receding).</p>
+    <div class="why"><span class="k">Why this step</span><span>A paper describes the data; the files are the data. If the sample count, the sample rate or the storage format differ from the description, every later number is wrong without any error message.</span></div>
+    <p>What the inspection found:</p>
+    <ul>
+      <li>Sample count and duration match the paper in every file.</li>
+      <li>Reflector files are MATLAB v7.3 (created July 2025). Drone files are MATLAB v5 (created April 2023). The loader had to read both formats.</li>
+      <li>So the reflector and the drones were recorded in different sessions, two years apart. This matters later.</li>
+      <li>In the reflector files the real channel matches the Hilbert transform of the imaginary channel (correlation −0.9999). It appears to have been computed, not measured. The drone files look like true two-channel recordings.</li>
+    </ul>
+  </section></div>
+
+  <div class="step" id="step2"><section>
+    <h3>Find where "zero motion" sits</h3>
+    <p>This radar does not put a stationary echo at 0 Hz. It transmits a 1,024 Hz tone on top of the carrier, so a stationary target appears at +1,024 Hz in the recording. We multiply every recording by a counter-rotating tone, which slides the whole spectrum down by 1,024 Hz.</p>
+    <div class="eq">x<sub>c</sub>[n] = x[n] · e<sup>−j·2π·f₀·n / f<sub>s</sub></sup> &nbsp;&nbsp; with f₀ = 1,024 Hz, f<sub>s</sub> = 65,536 Hz
+      <small>x[n] recorded sample number n · x<sub>c</sub>[n] centered sample. After this, 0 Hz means zero Doppler.</small></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · one reflector recording, full 0.25 s spectrum</div>
+      <canvas id="toneC" role="img" aria-label="Spectrum of a reflector recording with one strong line at 1,024 Hz; a button slides it to 0 Hz"></canvas>
+      <div class="controls"><button type="button" id="toneBtn" aria-pressed="false">Shift by −1,024 Hz</button><span id="toneMsg"></span></div>
+      <figcaption>The tall line is the stationary echo plus direct leakage from transmitter to receiver. It is about 50 dB (100,000 times) stronger than anything else in the recording. All powers on this page are given relative to this line, in dBc.</figcaption>
+    </figure>
+    <div class="why"><span class="k">Why this step</span><span>Every later measurement is "how much energy is away from zero Doppler". That only means something if zero is in the right place, and in the same place for both targets. The tone was checked at +1,024 Hz in every file tested, so the same shift is applied to all recordings.</span></div>
+  </section></div>
+
+  <div class="step" id="step3"><section>
+    <h3>Turn each recording into a spectrogram</h3>
+    <p>A spectrum tells which frequencies are present but not when. A spectrogram cuts the recording into short overlapping pieces (windows), computes the spectrum of each piece, and stacks them side by side. This is the short-time Fourier transform, STFT.</p>
+    <div class="eq">S[k, m] = Σ<sub>n</sub> x<sub>c</sub>[n + m·H] · w[n] · e<sup>−j·2π·k·n / N</sup> &nbsp;&nbsp;&nbsp; Δf = f<sub>s</sub> / N &nbsp;&nbsp;&nbsp; Δt = N / f<sub>s</sub>
+      <small>N window length in samples · H hop between windows · w[n] Hann window · k frequency bin · m time frame. Project settings: N = 2,048 (Δt = 31.25 ms), 75% overlap (H = 512), Δf = 32 Hz, 29 frames per recording.</small></div>
+    <p>The window length is a trade. A long window separates close frequencies but blurs time. A short window does the reverse. Try it on a simulated rotor:</p>
+    <figure class="fig">
+      <div class="figtitle sim">Simulation · one two-blade rotor at 68 turns/s, 2.495 GHz</div>
+      <canvas id="stftC" class="tall" role="img" aria-label="Simulated spectrogram of a rotor; with short windows it shows flashes in time, with long windows horizontal lines"></canvas>
+      <div class="controls">
+        <label for="stftN">Window length <input type="range" id="stftN" min="0" max="5" step="1" value="4"><output id="stftNo"></output></label>
+        <span id="stftMsg"></span>
+      </div>
+      <div class="readout"><div><b id="stftDt"></b><span>time resolution Δt</span></div><div><b id="stftDf"></b><span>frequency resolution Δf</span></div><div><b>7.4 ms</b><span>time between blade passes</span></div></div>
+      <figcaption>With a window shorter than the time between blade passes you see each blade flash. With a longer window the flashes merge into steady lines spaced at the blade-passage rate (136 Hz). The project's 31.25 ms window is in the "lines" regime, which is what the measured spectrograms show.</figcaption>
+    </figure>
+    <div class="why"><span class="k">Why these settings</span><span>The 32 Hz resolution keeps the strong zero-Doppler line confined to a narrow band (±64 Hz with a Hann window), so it does not smear over the weak blade lines next to it. The reference tone also falls exactly on a frequency bin, which minimizes leakage. The same settings are used for every recording so results are comparable.</span></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · the 4 m pilot pair, averaged over time</div>
+      <canvas id="pairC" role="img" aria-label="Time-averaged Doppler spectrum of the drone and the reflector at 4 m; the drone is 10 to 25 dB higher between 100 and 800 Hz"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2, recording 001</span><span><i style="background:var(--ref)"></i>Corner reflector, recording 001</span><span><i style="background:var(--band);height:10px"></i>near-zero band ±64 Hz</span></div>
+      <figcaption>The pilot: one drone recording and one reflector recording at 4 m, same processing. Both share the central line. Only the drone has peaks beside it (near ±130, ±280, ±420, ±560, ±700 Hz), 10 to 25 dB above the reflector.</figcaption>
+    </figure>
+  </section></div>
+
+  <div class="step" id="step4"><section>
+    <h3>Reduce each recording to one number</h3>
+    <p>A picture cannot be compared across 4,500 recordings. We need one number per recording that is large when there is energy away from zero Doppler and small when there is not: the off-zero energy fraction.</p>
+    <div class="eq">F = Σ<sub>64 Hz &lt; |f| ≤ 1,000 Hz</sub> |S|² &nbsp;/&nbsp; Σ<sub>|f| ≤ 1,000 Hz</sub> |S|²
+      <small>|S|² STFT power, summed over all time frames. Numerator: power outside the near-zero band but inside the analysis band. Denominator: all power inside the analysis band. F is between 0 and 1.</small></div>
+    <div class="why"><span class="k">Why a fraction, and why fix the bands first</span><span>The receiver adjusts its gain automatically, so absolute power differs between recordings. A fraction cancels that. The two band limits were fixed from the single pilot pair before looking at the other 4,498 recordings. Choosing them afterwards would let us tune the answer.</span></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · average spectra of all 500 recordings per target · move the band limits</div>
+      <div class="controls">
+        <span class="seg" role="group" aria-label="Distance" id="metD"><button type="button" data-d="4" aria-pressed="true">4 m</button><button type="button" data-d="10" aria-pressed="false">10 m</button><button type="button" data-d="16" aria-pressed="false">16 m</button></span>
+        <label for="metN">Near-zero band ± <input type="range" id="metN" min="32" max="256" step="32" value="64"><output id="metNo"></output></label>
+        <label for="metA">Analysis band ± <input type="range" id="metA" min="288" max="1504" step="32" value="992"><output id="metAo"></output></label>
+        <button type="button" id="metReset">Project settings</button>
+      </div>
+      <canvas id="metC" class="tall" role="img" aria-label="Average Doppler spectra of drone, reflector and control with the near-zero band and analysis band shaded"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2</span><span><i style="background:var(--ref)"></i>Corner reflector</span><span><i style="background:var(--ctrl)"></i>Mavic 2 Pro (control)</span></div>
+      <div class="tbl"><table id="metT"></table></div>
+      <figcaption>The shaded centre is ignored; the dimmed edges are outside the analysis band. The table recomputes F from these average spectra, so its values differ slightly from the per-recording medians reported below. Notice two things: the fraction is tiny for every target because the central line holds almost all the power, and the bump near −1,000 Hz and the spike near +1,000 Hz sit right at the edge of the project's band.</figcaption>
+    </figure>
+  </section></div>
+
+  <div class="step" id="step5"><section>
+    <h3>Repeat 500 times and compare the spread</h3>
+    <p>One pair proves the method runs. It does not prove the difference is reliable. So F was computed for all 500 recordings of each target at each distance, and the groups were compared with a rule fixed in the proposal:</p>
+    <div class="eq">separated at a distance &nbsp;⇔&nbsp; Q25(drone) &gt; Q75(reflector)
+      <small>Q25 is the value that 25% of recordings fall below; Q75 the value 75% fall below. The rule says the middle half of the drone values lies entirely above the middle half of the reflector values.</small></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · off-zero fraction, 500 recordings per group</div>
+      <div class="controls"><label for="boxCtl"><input type="checkbox" id="boxCtl"> Show the control drone (step 6)</label></div>
+      <canvas id="boxC" class="tall" role="img" aria-label="Box plot of the off-zero fraction for drone and reflector at 4, 10 and 16 m on a logarithmic scale"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2</span><span><i style="background:var(--ref)"></i>Corner reflector</span><span><i style="background:var(--ctrl)"></i>Mavic 2 Pro (control)</span></div>
+      <figcaption>Each box is the middle 50% of recordings, the line inside is the median, whiskers span the 5th to 95th percentile, dots are a sample of 90 recordings. The vertical scale is logarithmic: each gridline is ten times the one below.</figcaption>
+    </figure>
+    <div class="tbl"><table>
+      <tr><th>Distance</th><th class="n">Inspire 2 median (Q25 to Q75)</th><th class="n">Reflector median (Q25 to Q75)</th><th class="n">Ratio</th><th>Rule</th></tr>
+      <tr><td>4 m</td><td class="n">7.96e-5 (6.82e-5 to 9.04e-5)</td><td class="n">2.10e-6 (1.99e-6 to 2.20e-6)</td><td class="n">15.8 dB</td><td>met</td></tr>
+      <tr><td>10 m</td><td class="n">5.30e-6 (4.69e-6 to 6.00e-6)</td><td class="n">2.05e-6 (1.95e-6 to 2.14e-6)</td><td class="n">4.1 dB</td><td>met</td></tr>
+      <tr><td>16 m</td><td class="n">2.35e-6 (2.21e-6 to 2.49e-6)</td><td class="n">1.58e-6 (1.49e-6 to 1.66e-6)</td><td class="n">1.7 dB</td><td>met</td></tr>
+    </table></div>
+    <div class="why"><span class="k">Why medians and quartiles</span><span>They describe the typical recording and its spread without being pulled around by a few unusual ones. The rule is deliberately modest: it describes separation in these recordings and does not claim a detection probability.</span></div>
+    <div class="plain"><span class="k">In plain words</span>dB is a ratio scale. 3 dB is about double, 10 dB is ten times. At 4 m the drone has roughly 38 times more off-zero energy than the reflector. At 16 m only about 1.5 times.</div>
+  </section></div>
+
+  <div class="step" id="step6"><section>
+    <h3>Check the result with a control drone</h3>
+    <p>Taken literally, the rule is met at 16 m. But the margin is small, and step 1 showed that the reflector and the drones were recorded in different sessions. A small constant difference between sessions would look exactly like a small drone signature.</p>
+    <p>To test that, a second drone was processed in the same way: the Mavic 2 Pro. It is small, and its average spectrum shows no blade lines at 10 m or beyond. It was recorded in the same sessions as the Inspire 2. So wherever the Mavic sits above the reflector without visible lines, that gap is the session, not a drone.</p>
+    <div class="tbl"><table>
+      <tr><th>Distance</th><th class="n">Inspire 2 vs reflector</th><th class="n">Mavic control vs reflector</th><th class="n">Inspire 2 vs Mavic control</th></tr>
+      <tr><td>4 m</td><td class="n">15.8 dB, met</td><td class="n">7.3 dB, met</td><td class="n">8.5 dB, met</td></tr>
+      <tr><td>10 m</td><td class="n">4.1 dB, met</td><td class="n">0.1 dB, not met</td><td class="n">4.1 dB, met</td></tr>
+      <tr><td>16 m</td><td class="n">1.7 dB, met</td><td class="n">1.0 dB, met</td><td class="n">0.7 dB, met</td></tr>
+    </table></div>
+    <ul>
+      <li><strong>4 m.</strong> The Mavic also separates, because at 4 m it has visible blade lines of its own. That is a real signature.</li>
+      <li><strong>10 m.</strong> The Mavic sits on the reflector (0.1 dB). The sessions agree here, so the full 4.1 dB belongs to the Inspire 2.</li>
+      <li><strong>16 m.</strong> The Mavic, with no visible lines, is still 1.0 dB above the reflector and passes the rule. So about 1.0 dB of the Inspire 2's 1.7 dB is session offset, and about 0.7 dB is the drone.</li>
+    </ul>
+    <figure class="fig">
+      <div class="figtitle">Measured · median off-zero fraction at every distance in the dataset (first 100 recordings each)</div>
+      <canvas id="allC" role="img" aria-label="Median off-zero fraction from 2 to 30 m for three targets; the Inspire 2 falls steeply and flattens near 16 m"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2</span><span><i style="background:var(--ref)"></i>Corner reflector</span><span><i style="background:var(--ctrl)"></i>Mavic 2 Pro (control)</span></div>
+      <figcaption>The Inspire 2 falls steeply with distance and flattens out near 16 m at about 2e-6, the same level the Mavic reaches by 6 m. Beyond that both drones sit on the noise floor of their sessions. The reflector's own floor wanders between about 1.4e-6 and 2.5e-6 from folder to folder, which is as large as the 16 m margin.</figcaption>
+    </figure>
+    <div class="why"><span class="k">Why this step</span><span>A test can pass for the wrong reason. The control separates "this target has a blade signature" from "this target was recorded on a different day". It was added after the first comparison and is not part of the proposal's rule, so the report presents both readings.</span></div>
+  </section></div>
+
+  <div class="step" id="step7"><section>
+    <h3>Check the physics with a blade model</h3>
+    <p>The lines in the drone spectrogram should not just exist; they should sit where spinning blades put them. Using the full 0.25 s of each recording gives a finer frequency scale (4 Hz) to measure them.</p>
+    <p>The strongest rotor lines are spaced 136 Hz apart (median over 1,000 recordings at 2 m and 4 m, middle half 136 to 138 Hz). With two blades per rotor that is the blade-passage rate, so:</p>
+    <div class="eq">f<sub>rot</sub> = 136 / 2 = 68 turns/s (4,080 rpm) &nbsp;&nbsp; v<sub>tip</sub> = 2π · 0.1905 m · 68 = 81.4 m/s &nbsp;&nbsp; f<sub>max</sub> = 2 · 81.4 / 0.1202 = 1,355 Hz
+      <small>L = 0.1905 m is half the 15-inch propeller diameter of the Inspire 2.</small></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · average full-length spectrum at 2 m, 4 Hz resolution</div>
+      <div class="controls">
+        <label for="finBp"><input type="checkbox" id="finBp" checked> Multiples of 136 Hz (blade passage)</label>
+        <label for="finCb"><input type="checkbox" id="finCb"> Multiples of 71.4 Hz (non-rotor comb)</label>
+      </div>
+      <canvas id="finC" class="tall" role="img" aria-label="Fine spectrum of the Inspire 2 and reflector at 2 m with the predicted maximum Doppler marked at plus and minus 1,355 Hz"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2, 2 m</span><span><i style="background:var(--ref)"></i>Corner reflector, 2 m</span><span><i style="background:var(--fg)"></i>model f<sub>max</sub> = ±1,355 Hz</span></div>
+      <figcaption>The drone's broad rotor energy fades into the floor at about ±1,400 Hz, within one 100 Hz measuring step of the predicted ±1,355 Hz. The prediction used only the line spacing, the blade length and the wavelength.</figcaption>
+    </figure>
+    <div class="tbl"><table>
+      <tr><th>Check</th><th>Measured</th><th>Model or expectation</th><th>Verdict</th></tr>
+      <tr><td>Blade-passage rate</td><td class="num">136 Hz</td><td>model input: 68 turns/s, tip 81 m/s</td><td>input</td></tr>
+      <tr><td>Largest Doppler</td><td class="num">about 1,400 Hz</td><td class="num">1,355 Hz</td><td>agrees</td></tr>
+      <tr><td>Fall-off with distance</td><td class="num">−35 dB per tenfold distance</td><td class="num">−40 dB (echo power ∝ R⁻⁴)</td><td>close</td></tr>
+      <tr><td>Blade-passage rate expected from hover thrust</td><td class="num">136 Hz</td><td class="num">105 to 135 Hz (rough)</td><td>upper edge</td></tr>
+    </table></div>
+    <div class="eq">P<sub>echo</sub> ∝ 1 / R⁴ &nbsp;&nbsp;&nbsp;&nbsp; T = C<sub>T</sub> · ρ · n² · D⁴
+      <small>Left: radar equation. The wave spreads on the way out and again on the way back, so doubling the distance R cuts the echo by 16 (12 dB). Right: propeller thrust T at n turns/s with diameter D and air density ρ; used with an assumed thrust coefficient C<sub>T</sub> of 0.09 to 0.12 and a mass of 3.44 to 4.25 kg to estimate hover speed independently.</small></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · line power above the far-distance floor</div>
+      <canvas id="sclC" role="img" aria-label="Line power versus distance for rotor lines, the 71 Hz line and the comb, with an R to the minus four reference slope"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>rotor lines, 100 to 1,000 Hz</span><span><i style="background:var(--why-edge)"></i>71 Hz line</span><span><i style="background:var(--comb)"></i>71.4 Hz comb, 1.5 to 3 kHz</span><span><i style="background:var(--muted)"></i>R⁻⁴ reference</span></div>
+      <figcaption>Distance is on a logarithmic axis, so a power law is a straight line. The rotor lines fall at −35 dB per tenfold distance over 2 to 10 m, close to the −40 dB of a two-way radar echo.</figcaption>
+    </figure>
+    <div class="why"><span class="k">Why this step</span><span>Without it, "extra energy off zero" could be anything the drone does. The model ties the measured lines to blade length, rotor speed and wavelength, and it makes a prediction (where the signature ends) that the data could have contradicted. It also confirms the ±1,000 Hz analysis band covers most of the rotor energy. It rules out reading 136 Hz as the rotation rate itself: that would put the edge near 2.7 kHz.</span></div>
+  </section></div>
+</section>
+
+<section id="caveats">
+  <h2>Limits and surprises</h2>
+  <dl>
+    <dt>A second line family</dt><dd>The Inspire 2 recordings contain narrow lines at multiples of 71.4 Hz (a 14 ms period); the Mavic 2 Pro has the same at 100 Hz (10 ms). They are too sharp and too constant to be rotors. They hold about 22% of the Inspire 2 off-zero energy at 4 m and 10 m (about 1 dB). Their cause is not identified; a fixed period suggests drone electronics or its radio link. The metric therefore counts all drone-specific off-zero energy, not blades alone. Tick the comb box in the step 7 figure to see them.</dd>
+    <dt>Different sessions</dt><dd>Reflector 2025, drones 2023. A constant offset between sessions cannot be separated from a target effect with this metric alone. The control drone estimates it at about 1 dB at 16 m and 0.1 dB at 10 m.</dd>
+    <dt>Reflector channel</dt><dd>The reflector's real channel appears to be computed from the imaginary one. Inside ±1 kHz this does not change the picture, but it is a processing difference between the groups.</dd>
+    <dt>Band edge</dt><dd>The ±1,000 Hz limit touches two features that are not Doppler: a spur at +1,024 Hz (second harmonic of the reference tone) and a bump near −1,024 Hz (near DC in the raw recording). Narrowing to ±768 or ±512 Hz leaves all three Inspire 2 verdicts unchanged. The band was not changed after the fact.</dd>
+    <dt>Assumptions in the model</dt><dd>The thrust coefficient range is an assumption, the drone's take-off mass is unknown, and the radar height is not stated in the paper. The model assumes the radar looks along the rotor plane.</dd>
+    <dt>What the rule does not say</dt><dd>It describes these recordings: one drone model, one reflector, indoor-scale distances, hover only. It is not a detection range for drones in general.</dd>
+  </dl>
+</section>
+
+<section id="status">
+  <h2>Where it stands</h2>
+  <div class="tbl"><table>
+    <tr><th>Date</th><th>Milestone</th><th>State</th></tr>
+    <tr><td class="num">9 Dec 2026</td><td>Status #1: one matched pair of measured spectrograms</td><td>done (step 3)</td></tr>
+    <tr><td class="num">6 Jan 2027</td><td>Status #2 and slides: distance comparison and interpretation</td><td>analysis done (steps 4 to 7), slides not started</td></tr>
+    <tr><td class="num">21 Jan 2027</td><td>Final report and reproducible code</td><td>code runs end to end; report not started</td></tr>
+  </table></div>
+  <p><strong>Answer so far.</strong> The off-zero Doppler energy fraction separates the hovering Inspire 2 from the corner reflector clearly at 4 m and 10 m. At 16 m the proposal's rule is met by a margin (1.7 dB) that is mostly explained by a session offset (about 1.0 dB). The farthest distance where the separation is clearly a drone signature is 10 m.</p>
+</section>
+
+<section id="glossary">
+  <h2>Glossary</h2>
+  <dl>
+    <dt>CW radar</dt><dd>Continuous-wave radar. Transmits a steady tone. Measures motion (Doppler), not distance.</dd>
+    <dt>Doppler shift</dt><dd>Change in echo frequency caused by motion along the line of sight. Zero for a stationary target.</dd>
+    <dt>Micro-Doppler</dt><dd>Doppler from parts of a target that move relative to its body, such as blades.</dd>
+    <dt>I/Q samples</dt><dd>Complex samples with two parts. They keep the sign of the Doppler shift, so approaching and receding can be told apart.</dd>
+    <dt>Spectrogram, STFT</dt><dd>A picture of frequency content over time, made by taking spectra of short overlapping windows.</dd>
+    <dt>Hann window</dt><dd>A smooth taper applied to each window so a strong line leaks less into its neighbours.</dd>
+    <dt>dB, dBc</dt><dd>A logarithmic ratio: 10 dB is ten times the power, 3 dB about double. dBc means relative to the carrier, here the zero-Doppler line.</dd>
+    <dt>Quartiles, IQR</dt><dd>Q25 and Q75 bound the middle half of a set of values. Their difference is the interquartile range.</dd>
+    <dt>Corner reflector</dt><dd>A metal target that reflects radar strongly back to its source and has no moving parts.</dd>
+    <dt>Noise floor</dt><dd>The level of the measurement when no signal of interest is present. Nothing below it can be seen.</dd>
+  </dl>
+</section>
+
+<section id="repro">
+  <h2>Reproduce it</h2>
+  <p>Everything runs from the project folder with Python (numpy, scipy, matplotlib, h5py). Each script writes its figure, numbers and a run note to <code>outputs/</code>.</p>
+<pre>.venv/bin/python cw_pilot.py "4m/Inspire 2/Raw File/Inspire 2_4m_001.mat" \
+    "4m/Corner Reflector/Raw File/Corner Reflector_4m_001.mat" \
+    --distance-m 4 --output outputs/pilot_4m.png      # step 3
+.venv/bin/python cw_distance.py                       # steps 4 to 6
+.venv/bin/python cw_diagnostics.py                    # band sensitivity
+.venv/bin/python cw_model_check.py                    # step 7
+.venv/bin/python web/build_page.py                    # this page</pre>
+  <footer>
+    <p>Sources: S.-K. Han and Y.-H. Jung, "A Time-Synchronized Multi-Sensor drone dataset acquired from multiple radars and RF receiver", Scientific Data 13, 407 (2026), <a href="https://doi.org/10.1038/s41597-026-06802-6">doi:10.1038/s41597-026-06802-6</a>. Dataset: <a href="https://doi.org/10.25452/figshare.plus.30027313">TSMS-Drone on Figshare</a>. V. C. Chen et al., "Micro-Doppler effect in radar", IEEE Trans. AES, 2006, <a href="https://doi.org/10.1109/TAES.2006.1603402">doi:10.1109/TAES.2006.1603402</a>. Figures marked "Measured" are computed from the dataset; figures marked "Illustration" or "Simulation" are not data.</p>
+  </footer>
+</section>
+</main>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const draws = [];
+const fmt = (v, d) => v.toLocaleString("en-US", {maximumFractionDigits: d === undefined ? 0 : d, minimumFractionDigits: d === undefined ? 0 : d});
+const LAMBDA = 299792458 / 2.495e9;
+
+function setup(cv){
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const W = Math.max(50, r.width), H = Math.max(50, r.height);
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  return [g, W, H];
+}
+function font(g, px, mono){ g.font = px + "px " + (mono ? css("--mono") : css("--body")); }
+
+/* generic line chart */
+function plot(cv, o){
+  const [g, W, H] = setup(cv);
+  const m = Object.assign({l: 54, r: 26, t: 12, b: 40}, o.m || {});
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const ty = o.logy ? Math.log10 : (v => v);
+  const X = v => m.l + (v - o.x[0]) / (o.x[1] - o.x[0]) * pw;
+  const Y = v => m.t + ph - (ty(v) - ty(o.y[0])) / (ty(o.y[1]) - ty(o.y[0])) * ph;
+  const fg = css("--fg"), muted = css("--muted"), rule = css("--rule");
+  (o.bands || []).forEach(b => { g.fillStyle = b.c; const x0 = Math.max(m.l, X(b.x0)), x1 = Math.min(m.l + pw, X(b.x1)); if (x1 > x0) g.fillRect(x0, m.t, x1 - x0, ph); });
+  g.lineWidth = 1; font(g, 11.5, true); g.fillStyle = muted; g.strokeStyle = rule;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  (o.yt || []).forEach(v => { const y = Math.round(Y(v)) + .5; g.beginPath(); g.moveTo(m.l, y); g.lineTo(m.l + pw, y); g.stroke(); g.fillText(o.yf ? o.yf(v) : String(v), m.l - 6, y); });
+  g.textAlign = "center"; g.textBaseline = "top";
+  const narrow = pw < 380;
+  (o.xt || []).forEach((v, i) => { const x = Math.round(X(v)) + .5; g.beginPath(); g.moveTo(x, m.t + ph); g.lineTo(x, m.t + ph + 4); g.stroke(); if (!narrow || i % 2 === 0) g.fillText(o.xf ? o.xf(v) : String(v), x, m.t + ph + 7); });
+  (o.vl || []).forEach(v => { g.save(); g.strokeStyle = v.c; g.lineWidth = v.w || 1; g.setLineDash(v.dash || []); const x = X(v.x); if (x >= m.l && x <= m.l + pw) { g.beginPath(); g.moveTo(x, m.t); g.lineTo(x, m.t + ph); g.stroke(); } g.restore(); });
+  g.save(); g.beginPath(); g.rect(m.l, m.t, pw, ph); g.clip();
+  (o.s || []).forEach(s => {
+    g.strokeStyle = s.c; g.fillStyle = s.c; g.lineWidth = s.w || 1.4; g.setLineDash(s.dash || []); g.lineJoin = "round";
+    g.beginPath(); let pen = false;
+    for (let i = 0; i < s.x.length; i++) { const yv = s.y[i]; if (yv === null || yv === undefined || (o.logy && yv <= 0)) { pen = false; continue; } const x = X(s.x[i]), y = Y(yv); if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; } }
+    g.stroke(); g.setLineDash([]);
+    if (s.pts) for (let i = 0; i < s.x.length; i++) { if (s.y[i] === null) continue; g.beginPath(); g.arc(X(s.x[i]), Y(s.y[i]), 3, 0, 7); g.fill(); }
+  });
+  g.restore();
+  g.strokeStyle = muted; g.lineWidth = 1; g.strokeRect(m.l + .5, m.t + .5, pw, ph);
+  font(g, 12, false); g.fillStyle = muted; g.textAlign = "center"; g.textBaseline = "bottom";
+  if (o.xl) g.fillText(o.xl, m.l + pw / 2, H - 3);
+  if (o.yl) { g.save(); g.translate(12, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textBaseline = "middle"; g.fillText(o.yl, 0, 0); g.restore(); }
+  return {g, X, Y, m, pw, ph, W, H, fg, muted};
+}
+
+/* viridis-like colour map */
+const VIR = [[68,1,84],[72,40,120],[62,74,137],[49,104,142],[38,130,142],[31,158,137],[53,183,121],[109,205,89],[180,222,44],[253,231,37]];
+function vir(t){ t = Math.max(0, Math.min(1, t)) * (VIR.length - 1); const i = Math.min(VIR.length - 2, Math.floor(t)), f = t - i, a = VIR[i], b = VIR[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+/* heat(cv, get(fi,ti), nf, nt, opts): rows ordered low to high frequency */
+function heat(cv, get, nf, nt, o){
+  const [g, W, H] = setup(cv);
+  const m = {l: 54, r: 16, t: o.title ? 24 : 10, b: 38};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const off = document.createElement("canvas"); off.width = nt; off.height = nf;
+  const og = off.getContext("2d"), im = og.createImageData(nt, nf);
+  for (let fi = 0; fi < nf; fi++) for (let ti = 0; ti < nt; ti++) {
+    const c = vir((get(fi, ti) - o.lo) / (o.hi - o.lo)), k = ((nf - 1 - fi) * nt + ti) * 4;
+    im.data[k] = c[0]; im.data[k + 1] = c[1]; im.data[k + 2] = c[2]; im.data[k + 3] = 255;
+  }
+  og.putImageData(im, 0, 0);
+  g.imageSmoothingEnabled = !!o.smooth; g.drawImage(off, m.l, m.t, pw, ph);
+  const muted = css("--muted");
+  g.strokeStyle = muted; g.lineWidth = 1; g.strokeRect(m.l + .5, m.t + .5, pw, ph);
+  font(g, 11.5, true); g.fillStyle = muted; g.textAlign = "right"; g.textBaseline = "middle";
+  o.ft.forEach(v => { const y = m.t + ph - (v - o.f[0]) / (o.f[1] - o.f[0]) * ph; g.fillText(fmt(v), m.l - 6, y); });
+  g.textAlign = "center"; g.textBaseline = "top";
+  o.tt.forEach(v => { const x = m.l + (v - o.t[0]) / (o.t[1] - o.t[0]) * pw; g.fillText(String(v), x, m.t + ph + 6); });
+  font(g, 12, false); g.textBaseline = "bottom"; g.fillText(o.xl || "Time (s)", m.l + pw / 2, H - 2);
+  g.save(); g.translate(12, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textBaseline = "middle"; g.fillText("Doppler (Hz)", 0, 0); g.restore();
+  if (o.title) { font(g, 12.5, false); g.fillStyle = css("--fg"); g.textAlign = "left"; g.textBaseline = "top"; g.fillText(o.title, m.l, 4); }
+}
+
+/* ---------- hero pair ---------- */
+function drawHero(){
+  const P = D.pair, nf = P.f.length, nt = P.t.length;
+  const base = {lo: -100, hi: 0, f: [P.f[0] - 16, P.f[nf - 1] + 16], t: [P.t[0] - .004, P.t[nt - 1] + .004], ft: [-1000, -500, 0, 500, 1000], tt: [0.05, 0.1, 0.15, 0.2]};
+  heat($("heroA"), (f, t) => P.drone.db[f][t], nf, nt, Object.assign({title: "Drone: Inspire 2"}, base));
+  heat($("heroB"), (f, t) => P.ref.db[f][t], nf, nt, Object.assign({title: "Reference: corner reflector"}, base));
+}
+draws.push(drawHero);
+
+/* ---------- Doppler demo ---------- */
+const dop = {v: 1.5, ph: 0};
+function drawDop(){
+  const [g, W, H] = setup($("dopC"));
+  const fg = css("--fg"), muted = css("--muted"), acc = css("--accent"), dr = css("--drone");
+  const x0 = 46, x1 = W - 46, y1 = H * 0.36, y2 = H * 0.72, A = Math.min(22, H * 0.11);
+  const k0 = 2 * Math.PI / 46, squeeze = 1 + Math.max(-0.6, Math.min(0.6, dop.v / 140));
+  font(g, 12, false); g.fillStyle = muted; g.textAlign = "left"; g.textBaseline = "bottom";
+  g.fillText("sent", x0, y1 - A - 4); g.fillText("echo", x0, y2 - A - 4);
+  g.lineWidth = 2; g.strokeStyle = acc; g.beginPath();
+  for (let x = x0; x <= x1; x += 2) { const y = y1 + A * Math.sin(k0 * (x - x0) - dop.ph); x === x0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+  g.strokeStyle = dr; g.beginPath();
+  for (let x = x1; x >= x0; x -= 2) { const y = y2 + A * Math.sin(k0 * squeeze * (x1 - x) - dop.ph * squeeze); x === x1 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+  g.fillStyle = fg; g.fillRect(14, H / 2 - 22, 8, 44); g.beginPath(); g.arc(22, H / 2, 14, -1.1, 1.1); g.strokeStyle = fg; g.lineWidth = 2; g.stroke();
+  g.beginPath(); g.arc(W - 24, H / 2, 12, 0, 7); g.fill();
+  if (Math.abs(dop.v) > 0.01) { const dir = dop.v > 0 ? -1 : 1, ax = W - 24 + dir * 18; g.beginPath(); g.moveTo(ax, H / 2); g.lineTo(ax + dir * 16, H / 2); g.lineTo(ax + dir * 10, H / 2 - 5); g.moveTo(ax + dir * 16, H / 2); g.lineTo(ax + dir * 10, H / 2 + 5); g.stroke(); }
+  font(g, 11.5, true); g.fillStyle = muted; g.textAlign = "left"; g.textBaseline = "top"; g.fillText("radar", 8, H / 2 + 28);
+  g.textAlign = "right"; g.fillText("target", W - 6, H / 2 + 28);
+}
+function dopUpdate(){
+  dop.v = parseFloat($("dopV").value);
+  const f = 2 * dop.v / LAMBDA;
+  $("dopVo").textContent = fmt(dop.v, 1) + " m/s";
+  $("dopF").textContent = (f >= 0 ? "+" : "−") + fmt(Math.abs(f), Math.abs(f) < 100 ? 1 : 0) + " Hz";
+  $("dopR").textContent = (Math.abs(f) / 2.495e9 * 1e6).toFixed(3) + " ppm";
+  drawDop();
+}
+$("dopV").addEventListener("input", dopUpdate);
+document.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => { $("dopV").value = b.dataset.v; dopUpdate(); }));
+draws.push(drawDop);
+
+/* ---------- rotor demo ---------- */
+const rot = {th: 0.6, play: !reduce, fc: 2.495e9};
+function rotVals(){ const f = parseFloat($("rotF").value), L = parseFloat($("rotL").value) / 100, lam = 299792458 / rot.fc; const v = 2 * Math.PI * L * f; return {f, L, lam, v, fmax: 2 * v / lam}; }
+function drawRot(){
+  const q = rotVals();
+  let [g, W, H] = setup($("rotC"));
+  const fg = css("--fg"), muted = css("--muted"), dr = css("--drone"), ct = css("--ctrl"), rule = css("--rule");
+  const cx = W * 0.58, cy = H / 2, R = Math.min(W * 0.34, H * 0.4) * (0.45 + 0.55 * q.L / 0.25);
+  g.strokeStyle = rule; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); g.setLineDash([]);
+  g.fillStyle = fg; g.fillRect(10, cy - 20, 7, 40); g.strokeStyle = fg; g.lineWidth = 2; g.beginPath(); g.arc(17, cy, 13, -1.1, 1.1); g.stroke();
+  font(g, 11.5, true); g.fillStyle = muted; g.textAlign = "left"; g.textBaseline = "top"; g.fillText("radar", 6, cy + 26);
+  g.strokeStyle = fg; g.lineWidth = 5; g.lineCap = "round"; g.beginPath();
+  g.moveTo(cx - R * Math.cos(rot.th), cy + R * Math.sin(rot.th)); g.lineTo(cx + R * Math.cos(rot.th), cy - R * Math.sin(rot.th)); g.stroke(); g.lineCap = "butt";
+  g.beginPath(); g.fillStyle = fg; g.arc(cx, cy, 6, 0, 7); g.fill();
+  for (let b = 0; b < 2; b++) {
+    const th = rot.th + b * Math.PI, px = cx + R * Math.cos(th), py = cy - R * Math.sin(th);
+    const vr = Math.sin(th);                    /* +1 = straight toward the radar (radar on the left) */
+    const col = vr >= 0 ? dr : ct, len = 34;
+    const vx = -Math.sin(th) * len, vy = -Math.cos(th) * len;
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(px + vx, py + vy); g.stroke();
+    g.beginPath(); g.arc(px + vx, py + vy, 3, 0, 7); g.fill();
+    g.lineWidth = 4; g.globalAlpha = .55; g.beginPath(); g.moveTo(px, py); g.lineTo(px - vr * len, py); g.stroke(); g.globalAlpha = 1;
+    g.beginPath(); g.arc(px, py, 5, 0, 7); g.fill();
+  }
+  font(g, 11.5, false); g.fillStyle = muted; g.textAlign = "right"; g.textBaseline = "bottom";
+  g.fillText("thin: tip velocity · thick: part toward/away from radar", W - 6, H - 4);
+
+  const fm = q.fmax, top = fm * 1.2, per = 1000 / q.f;
+  const xs = [], y1 = [], y2 = [];
+  for (let i = 0; i <= 120; i++) { const a = i / 120 * 2 * Math.PI; xs.push(i / 120 * per); y1.push(fm * Math.sin(a)); y2.push(-fm * Math.sin(a)); }
+  const step = top > 8000 ? 5000 : top > 3000 ? 2000 : top > 1200 ? 500 : 250, yt = [];
+  for (let v = -Math.floor(top / step) * step; v <= top; v += step) yt.push(v);
+  const p = plot($("rotT"), {x: [0, per], y: [-top, top], yt, yf: v => fmt(v), xt: [0, per / 4, per / 2, 3 * per / 4, per], xf: v => v.toFixed(1),
+    xl: "Time within one rotation (ms)", yl: "Tip Doppler (Hz)", s: [{x: xs, y: y1, c: dr, w: 2}, {x: xs, y: y2, c: ct, w: 2}],
+    vl: [], m: {l: 62}});
+  const a = ((rot.th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), tx = a / (2 * Math.PI) * per;
+  g = p.g; g.strokeStyle = p.muted; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(p.X(tx), p.m.t); g.lineTo(p.X(tx), p.m.t + p.ph); g.stroke(); g.setLineDash([]);
+  [[fm * Math.sin(a), Math.sin(a) >= 0 ? dr : ct], [-fm * Math.sin(a), Math.sin(a) >= 0 ? ct : dr]].forEach(([v, c]) => { g.fillStyle = c; g.beginPath(); g.arc(p.X(tx), p.Y(v), 5, 0, 7); g.fill(); });
+}
+function rotUpdate(){
+  const q = rotVals();
+  $("rotFo").textContent = fmt(q.f) + " turns/s"; $("rotLo").textContent = (q.L * 100).toFixed(2) + " cm";
+  $("rotV").textContent = fmt(q.v, 1) + " m/s"; $("rotM").textContent = "±" + fmt(q.fmax) + " Hz"; $("rotB").textContent = fmt(2 * q.f) + " Hz";
+  drawRot();
+}
+["rotF", "rotL"].forEach(id => $(id).addEventListener("input", rotUpdate));
+function setFc(fc){ rot.fc = fc; $("rotG1").setAttribute("aria-pressed", fc < 1e10); $("rotG2").setAttribute("aria-pressed", fc > 1e10); rotUpdate(); }
+$("rotG1").addEventListener("click", () => setFc(2.495e9)); $("rotG2").addEventListener("click", () => setFc(24e9));
+function setPlay(on){ rot.play = on; $("rotPlay").setAttribute("aria-pressed", on); $("rotPlay").textContent = on ? "Pause" : "Play"; }
+$("rotPlay").addEventListener("click", () => setPlay(!rot.play));
+draws.push(drawRot);
+
+/* ---------- tone shift ---------- */
+const tone = {s: 0, target: 0};
+const rawX = D.raw.db.map((_, i) => D.raw.f0 + i * D.raw.df);
+function drawTone(){
+  const sh = 1024 * tone.s;
+  plot($("toneC"), {x: [-3000, 3000], y: [-110, 5], yt: [-100, -80, -60, -40, -20, 0], xt: [-3000, -2000, -1000, 0, 1000, 2000, 3000], xf: v => fmt(v),
+    xl: tone.s > 0.99 ? "Doppler (Hz)" : "Frequency in the recording (Hz)", yl: "Power (dBc)",
+    vl: [{x: 0, c: css("--muted"), dash: [4, 4]}], s: [{x: rawX.map(v => v - sh), y: D.raw.db, c: css("--ref"), w: 1.3}]});
+  $("toneMsg").textContent = tone.s > 0.99 ? "The stationary line is now at 0 Hz: zero Doppler." : tone.s < 0.01 ? "The stationary line sits at +1,024 Hz." : "";
+}
+$("toneBtn").addEventListener("click", () => {
+  tone.target = tone.target ? 0 : 1; $("toneBtn").setAttribute("aria-pressed", !!tone.target);
+  $("toneBtn").textContent = tone.target ? "Undo the shift" : "Shift by −1,024 Hz";
+  if (reduce) { tone.s = tone.target; drawTone(); }
+});
+draws.push(drawTone);
+
+/* ---------- STFT window simulation ---------- */
+const SIM = (function(){
+  const fs = 8192, n = 2048, re = new Float32Array(n), im = new Float32Array(n);
+  const L = 0.1905, frot = 68, K = 4 * Math.PI / LAMBDA, ns = 16, amp = 0.004;
+  for (let i = 0; i < n; i++) {
+    const th = 2 * Math.PI * frot * i / fs + 0.4; let r = 1, q = 0;
+    for (let b = 0; b < 2; b++) for (let s = 1; s <= ns; s++) { const ph = K * (L * s / ns) * Math.cos(th + b * Math.PI); r += amp * Math.cos(ph); q += amp * Math.sin(ph); }
+    re[i] = r; im[i] = q;
+  }
+  return {fs, n, re, im};
+})();
+function fft(re, im){
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) { const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const a = i + k, b = a + len / 2;
+      const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr; re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+      const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+}
+const WINS = [16, 32, 64, 128, 256, 512];
+let stftCache = null;
+function stftCompute(){
+  const N = WINS[parseInt($("stftN").value, 10)], P = 512, hop = Math.max(4, N / 8), cols = Math.floor((SIM.n - N) / hop) + 1;
+  const half = Math.round(2000 / (SIM.fs / P)), nf = 2 * half + 1, out = new Float32Array(nf * cols), re = new Float32Array(P), im = new Float32Array(P);
+  let wsum = 0; const w = new Float32Array(N); for (let i = 0; i < N; i++) { w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N); wsum += w[i]; }
+  for (let c = 0; c < cols; c++) { re.fill(0); im.fill(0);
+    for (let i = 0; i < N; i++) { re[i] = SIM.re[c * hop + i] * w[i]; im[i] = SIM.im[c * hop + i] * w[i]; }
+    fft(re, im);
+    for (let k = -half; k <= half; k++) { const b = (k + P) % P, p = (re[b] * re[b] + im[b] * im[b]) / (wsum * wsum); out[(k + half) * cols + c] = 10 * Math.log10(p + 1e-12); } }
+  stftCache = {N, cols, nf, out, hop, half, P};
+}
+function drawStft(){
+  if (!stftCache) stftCompute();
+  const c = stftCache, t0 = (c.N / 2) / SIM.fs, t1 = ((c.cols - 1) * c.hop + c.N / 2) / SIM.fs;
+  heat($("stftC"), (f, t) => c.out[f * c.cols + t], c.nf, c.cols, {lo: -75, hi: 0, f: [-2000, 2000], t: [t0, t1], ft: [-2000, -1355, 0, 1355, 2000], tt: [0.05, 0.1, 0.15, 0.2], smooth: true});
+}
+function stftUpdate(){
+  stftCompute(); const N = stftCache.N, ms = N / SIM.fs * 1000;
+  $("stftNo").textContent = ms.toFixed(ms < 10 ? 1 : 2) + " ms"; $("stftDt").textContent = ms.toFixed(ms < 10 ? 1 : 2) + " ms"; $("stftDf").textContent = fmt(SIM.fs / N) + " Hz";
+  $("stftMsg").textContent = N === 256 ? "This is the project's setting." : ms < 7.4 ? "Shorter than a blade pass: flashes." : "Longer than a blade pass: lines.";
+  drawStft();
+}
+$("stftN").addEventListener("input", stftUpdate);
+draws.push(drawStft);
+
+/* ---------- pilot pair averaged ---------- */
+function drawPair(){
+  const P = D.pair, avg = k => P[k].db.map(row => 10 * Math.log10(row.reduce((a, v) => a + Math.pow(10, v / 10), 0) / row.length));
+  plot($("pairC"), {x: [-1000, 1000], y: [-90, 5], yt: [-80, -60, -40, -20, 0], xt: [-1000, -750, -500, -250, 0, 250, 500, 750, 1000], xf: v => fmt(v), xl: "Doppler (Hz)", yl: "Power (dBc)",
+    bands: [{x0: -64, x1: 64, c: css("--band")}], s: [{x: P.f, y: avg("ref"), c: css("--ref")}, {x: P.f, y: avg("drone"), c: css("--drone")}]});
+}
+draws.push(drawPair);
+
+/* ---------- metric explorer ---------- */
+const met = {d: 4};
+function frac(db, near, an){ let off = 0, all = 0; const f = D.mean.f; for (let i = 0; i < f.length; i++) { const a = Math.abs(f[i]); if (a > an + 1) continue; const p = Math.pow(10, db[i] / 10); all += p; if (a > near + 1) off += p; } return off / all; }
+function drawMet(){
+  const near = parseFloat($("metN").value), an = parseFloat($("metA").value), M = D.mean, bg = css("--band");
+  plot($("metC"), {x: [-1504, 1504], y: [-90, 5], yt: [-80, -60, -40, -20, 0], xt: [-1500, -1000, -500, 0, 500, 1000, 1500], xf: v => fmt(v), xl: "Doppler (Hz)", yl: "Mean power (dBc)",
+    bands: [{x0: -near - 16, x1: near + 16, c: bg}, {x0: -1504, x1: -an - 16, c: bg}, {x0: an + 16, x1: 1504, c: bg}],
+    vl: [{x: -an - 16, c: css("--muted"), dash: [4, 3]}, {x: an + 16, c: css("--muted"), dash: [4, 3]}],
+    s: [{x: M.f, y: M[met.d + "_ref"], c: css("--ref")}, {x: M.f, y: M[met.d + "_ctrl"], c: css("--ctrl")}, {x: M.f, y: M[met.d + "_drone"], c: css("--drone")}]});
+  const fr = {}; ["drone", "ref", "ctrl"].forEach(k => fr[k] = frac(M[met.d + "_" + k], near, an));
+  const db = k => (10 * Math.log10(fr[k] / fr.ref)).toFixed(1) + " dB";
+  $("metT").innerHTML = "<tr><th>At " + met.d + " m</th><th class='n'>Off-zero fraction F</th><th class='n'>Relative to reflector</th></tr>" +
+    "<tr><td>Inspire 2</td><td class='n'>" + fr.drone.toExponential(2) + "</td><td class='n'>" + db("drone") + "</td></tr>" +
+    "<tr><td>Corner reflector</td><td class='n'>" + fr.ref.toExponential(2) + "</td><td class='n'>0.0 dB</td></tr>" +
+    "<tr><td>Mavic 2 Pro (control)</td><td class='n'>" + fr.ctrl.toExponential(2) + "</td><td class='n'>" + db("ctrl") + "</td></tr>";
+  $("metNo").textContent = fmt(near) + " Hz"; $("metAo").textContent = fmt(an) + " Hz";
+}
+["metN", "metA"].forEach(id => $(id).addEventListener("input", drawMet));
+$("metD").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { met.d = b.dataset.d; $("metD").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawMet(); }));
+$("metReset").addEventListener("click", () => { $("metN").value = 64; $("metA").value = 992; drawMet(); });
+draws.push(drawMet);
+
+/* ---------- box plot ---------- */
+function drawBox(){
+  const ctl = $("boxCtl").checked, keys = ctl ? ["drone", "ref", "ctrl"] : ["drone", "ref"], cols = {drone: css("--drone"), ref: css("--ref"), ctrl: css("--ctrl")};
+  const p = plot($("boxC"), {x: [0, 3], y: [1e-6, 2e-4], logy: true, yt: [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4], yf: v => v.toExponential(0).replace("e-", "e−"), yl: "Off-zero fraction F", m: {l: 62, b: 44}});
+  const g = p.g, dists = [4, 10, 16], bw = Math.min(46, p.pw / 3 / (keys.length + 1.2));
+  dists.forEach((d, i) => {
+    const cx = p.X(i + 0.5);
+    keys.forEach((k, j) => {
+      const b = D.box[d + "_" + k], x = cx + (j - (keys.length - 1) / 2) * (bw * 1.25), c = cols[k];
+      g.fillStyle = c; g.globalAlpha = .28;
+      b.pts.forEach((v, n) => { const jx = ((n * 37) % 100 / 100 - .5) * bw * .8; g.beginPath(); g.arc(x + jx, p.Y(v), 1.6, 0, 7); g.fill(); });
+      g.globalAlpha = 1; g.strokeStyle = c; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x, p.Y(b.q[0])); g.lineTo(x, p.Y(b.q[4])); g.moveTo(x - bw * .25, p.Y(b.q[0])); g.lineTo(x + bw * .25, p.Y(b.q[0])); g.moveTo(x - bw * .25, p.Y(b.q[4])); g.lineTo(x + bw * .25, p.Y(b.q[4])); g.stroke();
+      const yT = p.Y(b.q[3]), yB = p.Y(b.q[1]);
+      g.globalAlpha = .75; g.fillRect(x - bw / 2, yT, bw, Math.max(2, yB - yT)); g.globalAlpha = 1;
+      g.strokeStyle = css("--panel"); g.lineWidth = 2; g.beginPath(); g.moveTo(x - bw / 2, p.Y(b.q[2])); g.lineTo(x + bw / 2, p.Y(b.q[2])); g.stroke();
+    });
+    font(g, 13, false); g.fillStyle = css("--fg"); g.textAlign = "center"; g.textBaseline = "top"; g.fillText(d + " m", cx, p.m.t + p.ph + 8);
+    const a = D.box[d + "_drone"].q, r = D.box[d + "_ref"].q;
+    font(g, 11.5, true); g.fillStyle = p.muted; g.textBaseline = "bottom";
+    g.fillText("+" + (10 * Math.log10(a[2] / r[2])).toFixed(1) + " dB", cx, p.Y(a[4]) - 6);
+  });
+  font(g, 12, false); g.fillStyle = p.muted; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillText("Labelled distance", p.m.l + p.pw / 2, p.H - 3);
+}
+$("boxCtl").addEventListener("change", drawBox);
+draws.push(drawBox);
+
+/* ---------- all distances ---------- */
+function drawAll(){
+  const A = D.alld;
+  plot($("allC"), {x: [1, 31], y: [1e-6, 2e-3], logy: true, yt: [1e-6, 1e-5, 1e-4, 1e-3], yf: v => v.toExponential(0).replace("e-", "e−"), xt: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30], xl: "Labelled distance (m)", yl: "Median off-zero fraction F", m: {l: 62},
+    bands: [4, 10, 16].map(d => ({x0: d - .5, x1: d + .5, c: css("--band")})),
+    s: [{x: A.d, y: A.ref, c: css("--ref"), pts: true}, {x: A.d, y: A.ctrl, c: css("--ctrl"), pts: true}, {x: A.d, y: A.drone, c: css("--drone"), pts: true}]});
+}
+draws.push(drawAll);
+
+/* ---------- fine spectrum with model ---------- */
+const finX = D.fine.drone.map((_, i) => D.fine.f0 + i * D.fine.df);
+function drawFine(){
+  const fmax = D.model.model.f_max_hz, bp = D.model.blade_passage_hz.median, vl = [];
+  if ($("finBp").checked) for (let k = 1; k * bp < fmax + bp; k++) [-1, 1].forEach(s => vl.push({x: s * k * bp, c: css("--muted"), dash: [1, 3]}));
+  if ($("finCb").checked) for (let k = 1; k * 1000 / 14 <= 2500; k++) [-1, 1].forEach(s => vl.push({x: s * k * 1000 / 14, c: css("--comb"), dash: [2, 3]}));
+  [-1, 1].forEach(s => vl.push({x: s * fmax, c: css("--fg"), w: 1.6, dash: [7, 4]}));
+  plot($("finC"), {x: [-2500, 2500], y: [-95, -35], yt: [-90, -80, -70, -60, -50, -40], xt: [-2500, -2000, -1500, -1000, -500, 0, 500, 1000, 1500, 2000, 2500], xf: v => fmt(v), xl: "Doppler (Hz)", yl: "Mean power (dBc)", vl,
+    s: [{x: finX, y: D.fine.drone, c: css("--drone"), w: 1}, {x: finX, y: D.fine.ref, c: css("--ref"), w: 1.2}]});
+}
+["finBp", "finCb"].forEach(id => $(id).addEventListener("change", drawFine));
+draws.push(drawFine);
+
+/* ---------- distance scaling ---------- */
+function drawScale(){
+  const S = D.model.distance_scaling, lx = S.distances_m.map(Math.log10), e = S.excess_dbc;
+  const ref = S.distances_m.map(d => e.rotor[0] - 40 * Math.log10(d / S.distances_m[0]));
+  plot($("sclC"), {x: [Math.log10(1.8), Math.log10(17.5)], y: [-100, -40], yt: [-100, -90, -80, -70, -60, -50, -40], xt: lx, xf: v => String(Math.round(Math.pow(10, v))), xl: "Labelled distance (m), logarithmic", yl: "Mean line power (dBc)",
+    s: [{x: lx, y: ref, c: css("--muted"), dash: [6, 4]}, {x: lx, y: e.comb, c: css("--comb"), pts: true}, {x: lx, y: e.line71, c: css("--why-edge"), pts: true}, {x: lx, y: e.rotor, c: css("--drone"), pts: true, w: 2}]});
+}
+draws.push(drawScale);
+
+/* ---------- lifecycle ---------- */
+function redrawAll(){ draws.forEach(f => { try { f(); } catch (err) { console.error(err); } }); }
+dopUpdate(); rotUpdate(); stftUpdate(); redrawAll();
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(redrawAll, 120); });
+if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", redrawAll); }
+new MutationObserver(redrawAll).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawAll);
+
+const seen = new Set();
+if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id))); ["dopC", "rotC"].forEach(id => io.observe($(id))); } else { seen.add("dopC"); seen.add("rotC"); }
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!reduce && seen.has("dopC")) { dop.ph += dt * 5; drawDop(); }
+  if (rot.play && seen.has("rotC")) { rot.th += dt * 2 * Math.PI * 0.22 * (rotVals().f / 68); drawRot(); }
+  if (tone.s !== tone.target && !reduce) { const dir = tone.target > tone.s ? 1 : -1; tone.s = Math.max(0, Math.min(1, tone.s + dir * dt * 1.4)); drawTone(); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>

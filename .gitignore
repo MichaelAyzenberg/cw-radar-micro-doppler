@@ -1,0 +1,12 @@
+# TSMS-Drone raw data: each partner keeps a local copy (2m/ ... 30m/)
+/[0-9]*m/
+
+# Course PDFs and textbooks are not redistributed here
+*.pdf
+
+# Local environment and system files
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/

@@ -1,0 +1,764 @@
+<title>Micro-Doppler Across Distance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: a lab notebook. One reading column, a sticky step list beside it on wide screens,
+   figures as flat instrument panels, "Why" notes set off by a tinted ground. */
+:root{
+  --bg:#f3f6f8; --surface:#ffffff; --fg:#15222c; --muted:#566773; --rule:#d3dce2;
+  --accent:#0a6f83; --accent-soft:#e0f0f3;
+  --drone:#c0392b; --ref:#34495e; --ctrl:#2478b8; --comb:#8e44ad;
+  --why-bg:#fff6dd; --why-edge:#d9a514; --panel:#fbfcfd; --band:rgba(21,34,44,.10);
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e151b; --surface:#151f27; --fg:#e2eaef; --muted:#93a4af; --rule:#2a3843;
+  --accent:#55c4d6; --accent-soft:#143039;
+  --drone:#ee6a5b; --ref:#a9bccb; --ctrl:#5fb0ea; --comb:#c58be0;
+  --why-bg:#2a2412; --why-edge:#c79a1e; --panel:#111a21; --band:rgba(226,234,239,.12);
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0e151b; --surface:#151f27; --fg:#e2eaef; --muted:#93a4af; --rule:#2a3843;
+  --accent:#55c4d6; --accent-soft:#143039;
+  --drone:#ee6a5b; --ref:#a9bccb; --ctrl:#5fb0ea; --comb:#c58be0;
+  --why-bg:#2a2412; --why-edge:#c79a1e; --panel:#111a21; --band:rgba(226,234,239,.12);
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 80px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0 48px}
+@media (min-width:1100px){ .wrap{grid-template-columns:200px minmax(0,1fr)} }
+nav.toc{display:none}
+@media (min-width:1100px){
+  nav.toc{display:block;position:sticky;top:calc(env(safe-area-inset-top, 0px) + 24px);align-self:start;font-size:14px;line-height:1.35}
+  nav.toc a{display:block;padding:5px 0 5px 12px;border-left:2px solid var(--rule);color:var(--muted);text-decoration:none}
+  nav.toc a:hover,nav.toc a:focus-visible{color:var(--fg);border-left-color:var(--accent)}
+  nav.toc .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+}
+main{min-width:0;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:18px;min-width:0}
+p,ul,ol,table,figure{margin:0}
+p,li{max-width:68ch}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,56px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,34px);padding-top:10px;border-top:2px solid var(--fg)}
+h3{font-size:22px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:20px;line-height:1.5;max-width:60ch}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.num{font-family:var(--mono);font-size:.9em}
+.num,td,th{font-variant-numeric:tabular-nums}
+
+.answer{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.answer div{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.answer .d{font-family:var(--display);font-size:28px;font-weight:600}
+.answer .v{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;width:max-content}
+.tag.ok{color:var(--accent)} .tag.weak{color:var(--why-edge)}
+
+.why{background:var(--why-bg);border-left:3px solid var(--why-edge);padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.why .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.plain{border:1px dashed var(--rule);padding:12px 16px;color:var(--fg)}
+.plain .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:4px}
+
+.eq{font-family:var(--mono);font-size:16px;background:var(--surface);border:1px solid var(--rule);padding:12px 16px;overflow-x:auto;white-space:nowrap}
+.eq small{display:block;white-space:normal;font-family:var(--body);font-size:14px;color:var(--muted);margin-top:6px;line-height:1.45}
+
+figure.fig{background:var(--panel);border:1px solid var(--rule);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+figure.fig figcaption{font-size:14px;color:var(--muted);line-height:1.45;max-width:80ch}
+.figtitle{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sim{color:var(--why-edge)}
+canvas{display:block;width:100%;height:300px}
+canvas.tall{height:360px} canvas.short{height:220px}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+.row>*{flex:1 1 300px;min-width:0}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font-size:14px}
+.controls label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.controls output{font-family:var(--mono);min-width:7ch}
+input[type=range]{accent-color:var(--accent);width:170px;max-width:100%}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+button,.seg button{font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--rule);padding:6px 12px;border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 18px;font-size:14px}
+.readout div{display:flex;flex-direction:column}
+.readout b{font-family:var(--mono);font-weight:500;font-size:18px}
+.readout span{color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:15px;width:100%}
+th,td{padding:7px 12px 7px 0;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
+.steps{counter-reset:step}
+.step>h3::before{counter-increment:step;content:"Step " counter(step);display:block;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;font-weight:500}
+.step{padding-top:26px;border-top:1px solid var(--rule)}
+pre{font-family:var(--mono);font-size:13.5px;background:var(--surface);border:1px solid var(--rule);padding:12px 14px;overflow-x:auto;margin:0;line-height:1.5}
+dl{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:8px 20px;margin:0;font-size:15.5px}
+dt{font-weight:600} dd{margin:0;max-width:62ch}
+@media (max-width:560px){ dl{grid-template-columns:1fr;gap:2px} dd{margin-bottom:10px} canvas{height:250px} canvas.tall{height:300px} body{font-size:16px} }
+footer{font-size:14px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Sections">
+  <div class="lbl">Start</div>
+  <a href="#top">The question</a><a href="#idea">The idea</a><a href="#data">The measurements</a>
+  <div class="lbl">Process</div>
+  <a href="#step1">1 Inspect the files</a><a href="#step2">2 Find zero Doppler</a><a href="#step3">3 Spectrogram</a><a href="#step4">4 One number per recording</a><a href="#step5">5 Repeat and compare</a><a href="#step6">6 Control drone</a><a href="#step7">7 Blade model</a>
+  <div class="lbl">Wrap-up</div>
+  <a href="#caveats">Limits</a><a href="#status">Where it stands</a><a href="#glossary">Glossary</a><a href="#repro">Reproduce</a>
+</nav>
+
+<main>
+<section id="top">
+  <div class="eyebrow">RADAR Principles 0510-7204-01 · Part B · Project 016</div>
+  <h1>Can a radar tell a hovering drone from a piece of metal?</h1>
+  <p class="lede">A hovering drone does not move toward or away from the radar, so its body looks like any stationary object. Its spinning blades do move. This project measures how far away that blade signature still separates a drone from a stationary corner reflector, using 4,500 real recordings.</p>
+  <figure class="fig">
+    <div class="figtitle">Measured · same radar, same distance (4 m), two targets</div>
+    <div class="row">
+      <div><canvas id="heroA" class="short" role="img" aria-label="Spectrogram of the Inspire 2 drone at 4 m: bright line at zero Doppler plus horizontal lines on both sides"></canvas></div>
+      <div><canvas id="heroB" class="short" role="img" aria-label="Spectrogram of the corner reflector at 4 m: bright line at zero Doppler only"></canvas></div>
+    </div>
+    <figcaption>Each picture shows 0.25 s of radar signal. Up and down is Doppler frequency (motion); the bright line in the middle is zero motion. The drone (left) has extra horizontal lines above and below it. The reflector (right) has none. Everything on this page is about turning that visible difference into a number and testing it.</figcaption>
+  </figure>
+  <div class="answer" role="group" aria-label="Result by distance">
+    <div><span class="d">4 m</span><span class="tag ok">clear separation</span><span class="v">drone 15.8 dB above reflector</span></div>
+    <div><span class="d">10 m</span><span class="tag ok">clear separation</span><span class="v">drone 4.1 dB above reflector</span></div>
+    <div><span class="d">16 m</span><span class="tag weak">passes, but weak</span><span class="v">1.7 dB, of which about 1.0 dB is not the drone</span></div>
+  </div>
+  <p>Short version: the proposal's test is passed at all three distances, but only 4 m and 10 m are convincing. At 16 m most of the margin comes from a difference between recording sessions, which a control measurement exposed. A physical blade model predicts where the drone's signature should end (1,355 Hz) and the data agree (about 1,400 Hz).</p>
+</section>
+
+<section id="idea">
+  <h2>The idea</h2>
+  <h3>Motion changes the frequency of the echo</h3>
+  <p>A radar sends a radio wave and listens to the echo. If the target moves toward the radar, the echo comes back at a slightly higher frequency; if it moves away, slightly lower. This shift is the Doppler frequency, and it depends only on the speed along the line between radar and target.</p>
+  <div class="eq">f<sub>D</sub> = 2·v / λ
+    <small>f<sub>D</sub> Doppler shift in Hz · v speed toward the radar in m/s · λ wavelength. This radar transmits at 2.495 GHz, so λ = c / f = 0.1202 m. The factor 2 is there because the wave travels to the target and back.</small></div>
+  <figure class="fig">
+    <div class="figtitle sim">Illustration · drag the speed</div>
+    <canvas id="dopC" class="short" role="img" aria-label="Animation of a transmitted wave and its echo; the echo is compressed or stretched as the target speed changes"></canvas>
+    <div class="controls">
+      <label for="dopV">Speed toward radar <input type="range" id="dopV" min="-100" max="100" step="0.5" value="1.5"><output id="dopVo"></output></label>
+      <span class="seg" role="group" aria-label="Examples">
+        <button type="button" data-v="1.5">Walking person</button>
+        <button type="button" data-v="0">Hovering drone body</button>
+        <button type="button" data-v="81.4">Inspire 2 blade tip</button>
+      </span>
+    </div>
+    <div class="readout"><div><b id="dopF"></b><span>Doppler shift at 2.495 GHz</span></div><div><b id="dopR"></b><span>shift as a fraction of the carrier</span></div></div>
+    <figcaption>The wave compression is exaggerated so you can see it. In reality even a blade tip at 81 m/s shifts a 2.495 GHz wave by about 1.4 kHz, roughly half a part per million.</figcaption>
+  </figure>
+
+  <h3>A hovering drone still has moving parts</h3>
+  <p>In hover the drone body has v = 0, so its echo sits at f<sub>D</sub> = 0, exactly where walls, the ground and a metal reflector also sit. The blades are different. Each blade tip sweeps toward the radar, then away, over and over. That produces Doppler on both sides of zero, called micro-Doppler.</p>
+  <div class="eq">v<sub>tip</sub> = 2π·L·f<sub>rot</sub> &nbsp;&nbsp;&nbsp; f<sub>max</sub> = 2·v<sub>tip</sub> / λ = (4π·L / λ)·f<sub>rot</sub> &nbsp;&nbsp;&nbsp; f<sub>bp</sub> = N<sub>b</sub>·f<sub>rot</sub>
+    <small>L blade length (hub to tip) · f<sub>rot</sub> rotor turns per second · f<sub>max</sub> largest Doppler, reached when the tip moves straight at the radar · f<sub>bp</sub> blade-passage rate, how often a blade passes the same position · N<sub>b</sub> blades per rotor (2 on the Inspire 2). Source: Chen et al., 2006.</small></div>
+  <figure class="fig">
+    <div class="figtitle sim">Illustration · one rotor seen from above, slowed down</div>
+    <div class="row">
+      <div><canvas id="rotC" role="img" aria-label="Top view of a spinning two-blade rotor with the radar on the left; the tip moving toward the radar is highlighted"></canvas></div>
+      <div><canvas id="rotT" role="img" aria-label="Doppler of each blade tip over one rotation: two sine curves in opposite phase"></canvas></div>
+    </div>
+    <div class="controls">
+      <label for="rotF">Rotor speed <input type="range" id="rotF" min="20" max="120" step="1" value="68"><output id="rotFo"></output></label>
+      <label for="rotL">Blade length <input type="range" id="rotL" min="5" max="25" step="0.05" value="19.05"><output id="rotLo"></output></label>
+      <span class="seg" role="group" aria-label="Radar frequency">
+        <button type="button" id="rotG1" aria-pressed="true">2.495 GHz (this radar)</button>
+        <button type="button" id="rotG2" aria-pressed="false">24 GHz</button>
+      </span>
+      <button type="button" id="rotPlay" aria-pressed="true">Pause</button>
+    </div>
+    <div class="readout">
+      <div><b id="rotV"></b><span>tip speed</span></div>
+      <div><b id="rotM"></b><span>max Doppler f<sub>max</sub></span></div>
+      <div><b id="rotB"></b><span>blade-passage rate f<sub>bp</sub></span></div>
+    </div>
+    <figcaption>Left: the tip moving toward the radar gives positive Doppler, the other tip negative. Right: Doppler of the two tips during one rotation. The starting values are the ones measured for the Inspire 2 later on this page (68 turns per second, 19.05 cm blades). Points closer to the hub move slower, so a real blade fills in everything between zero and f<sub>max</sub>.</figcaption>
+  </figure>
+  <div class="plain"><span class="k">In plain words</span>The body of a hovering drone is silent in Doppler. The blades hum. The project asks how far away the radar can still hear the hum above its own noise.</div>
+</section>
+
+<section id="data">
+  <h2>The measurements</h2>
+  <p>The project uses a public dataset, TSMS-Drone (Han and Jung, 2026). The authors recorded four drones and one corner reflector with a continuous-wave (CW) radar at distances from 2 m to 30 m. A CW radar transmits one steady tone and measures Doppler only; it does not measure range, so the distance comes from the dataset labels.</p>
+  <div class="tbl"><table>
+    <tr><th>Quantity</th><th>Value</th><th>Where it comes from</th></tr>
+    <tr><td>Radar carrier</td><td class="num">2.495 GHz (λ = 0.1202 m)</td><td>TSMS paper</td></tr>
+    <tr><td>Sample rate</td><td class="num">65,536 samples/s</td><td>TSMS paper, consistent with the files</td></tr>
+    <tr><td>One recording</td><td class="num">16,384 complex samples = 0.25 s</td><td>checked in the files</td></tr>
+    <tr><td>Reference tone</td><td class="num">+1,024 Hz</td><td>paper, confirmed in every file checked</td></tr>
+    <tr><td>Recordings</td><td class="num">500 per target per distance</td><td>counted in the folders</td></tr>
+    <tr><td>Targets used here</td><td>Inspire 2 (drone), corner reflector (reference), Mavic 2 Pro (control)</td><td>project choice</td></tr>
+    <tr><td>Distances used here</td><td class="num">4, 10, 16 m</td><td>project proposal</td></tr>
+    <tr><td>Drone position</td><td>hovering at 1.5 m height, facing the sensors</td><td>TSMS paper</td></tr>
+  </table></div>
+  <div class="why"><span class="k">Why a corner reflector</span><span>A corner reflector is a metal shape that sends radar energy straight back, with no moving parts. It is the cleanest example of "a stationary thing". Anything the drone shows that the reflector does not is a candidate for a drone signature.</span></div>
+</section>
+
+<section class="steps" id="process">
+  <h2>The process, step by step</h2>
+
+  <div class="step" id="step1"><section>
+    <h3>Inspect the files before trusting them</h3>
+    <p>Each recording is a MATLAB file holding one variable, <code>data</code>: 16,384 complex numbers. A complex sample has two parts, I and Q, which together record both the strength and the phase of the echo. Having both parts is what lets us tell positive Doppler (approaching) from negative (receding).</p>
+    <div class="why"><span class="k">Why this step</span><span>A paper describes the data; the files are the data. If the sample count, the sample rate or the storage format differ from the description, every later number is wrong without any error message.</span></div>
+    <p>What the inspection found:</p>
+    <ul>
+      <li>Sample count and duration match the paper in every file.</li>
+      <li>Reflector files are MATLAB v7.3 (created July 2025). Drone files are MATLAB v5 (created April 2023). The loader had to read both formats.</li>
+      <li>So the reflector and the drones were recorded in different sessions, two years apart. This matters later.</li>
+      <li>In the reflector files the real channel matches the Hilbert transform of the imaginary channel (correlation −0.9999). It appears to have been computed, not measured. The drone files look like true two-channel recordings.</li>
+    </ul>
+  </section></div>
+
+  <div class="step" id="step2"><section>
+    <h3>Find where "zero motion" sits</h3>
+    <p>This radar does not put a stationary echo at 0 Hz. It transmits a 1,024 Hz tone on top of the carrier, so a stationary target appears at +1,024 Hz in the recording. We multiply every recording by a counter-rotating tone, which slides the whole spectrum down by 1,024 Hz.</p>
+    <div class="eq">x<sub>c</sub>[n] = x[n] · e<sup>−j·2π·f₀·n / f<sub>s</sub></sup> &nbsp;&nbsp; with f₀ = 1,024 Hz, f<sub>s</sub> = 65,536 Hz
+      <small>x[n] recorded sample number n · x<sub>c</sub>[n] centered sample. After this, 0 Hz means zero Doppler.</small></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · one reflector recording, full 0.25 s spectrum</div>
+      <canvas id="toneC" role="img" aria-label="Spectrum of a reflector recording with one strong line at 1,024 Hz; a button slides it to 0 Hz"></canvas>
+      <div class="controls"><button type="button" id="toneBtn" aria-pressed="false">Shift by −1,024 Hz</button><span id="toneMsg"></span></div>
+      <figcaption>The tall line is the stationary echo plus direct leakage from transmitter to receiver. It is about 50 dB (100,000 times) stronger than anything else in the recording. All powers on this page are given relative to this line, in dBc.</figcaption>
+    </figure>
+    <div class="why"><span class="k">Why this step</span><span>Every later measurement is "how much energy is away from zero Doppler". That only means something if zero is in the right place, and in the same place for both targets. The tone was checked at +1,024 Hz in every file tested, so the same shift is applied to all recordings.</span></div>
+  </section></div>
+
+  <div class="step" id="step3"><section>
+    <h3>Turn each recording into a spectrogram</h3>
+    <p>A spectrum tells which frequencies are present but not when. A spectrogram cuts the recording into short overlapping pieces (windows), computes the spectrum of each piece, and stacks them side by side. This is the short-time Fourier transform, STFT.</p>
+    <div class="eq">S[k, m] = Σ<sub>n</sub> x<sub>c</sub>[n + m·H] · w[n] · e<sup>−j·2π·k·n / N</sup> &nbsp;&nbsp;&nbsp; Δf = f<sub>s</sub> / N &nbsp;&nbsp;&nbsp; Δt = N / f<sub>s</sub>
+      <small>N window length in samples · H hop between windows · w[n] Hann window · k frequency bin · m time frame. Project settings: N = 2,048 (Δt = 31.25 ms), 75% overlap (H = 512), Δf = 32 Hz, 29 frames per recording.</small></div>
+    <p>The window length is a trade. A long window separates close frequencies but blurs time. A short window does the reverse. Try it on a simulated rotor:</p>
+    <figure class="fig">
+      <div class="figtitle sim">Simulation · one two-blade rotor at 68 turns/s, 2.495 GHz</div>
+      <canvas id="stftC" class="tall" role="img" aria-label="Simulated spectrogram of a rotor; with short windows it shows flashes in time, with long windows horizontal lines"></canvas>
+      <div class="controls">
+        <label for="stftN">Window length <input type="range" id="stftN" min="0" max="5" step="1" value="4"><output id="stftNo"></output></label>
+        <span id="stftMsg"></span>
+      </div>
+      <div class="readout"><div><b id="stftDt"></b><span>time resolution Δt</span></div><div><b id="stftDf"></b><span>frequency resolution Δf</span></div><div><b>7.4 ms</b><span>time between blade passes</span></div></div>
+      <figcaption>With a window shorter than the time between blade passes you see each blade flash. With a longer window the flashes merge into steady lines spaced at the blade-passage rate (136 Hz). The project's 31.25 ms window is in the "lines" regime, which is what the measured spectrograms show.</figcaption>
+    </figure>
+    <div class="why"><span class="k">Why these settings</span><span>The 32 Hz resolution keeps the strong zero-Doppler line confined to a narrow band (±64 Hz with a Hann window), so it does not smear over the weak blade lines next to it. The reference tone also falls exactly on a frequency bin, which minimizes leakage. The same settings are used for every recording so results are comparable.</span></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · the 4 m pilot pair, averaged over time</div>
+      <canvas id="pairC" role="img" aria-label="Time-averaged Doppler spectrum of the drone and the reflector at 4 m; the drone is 10 to 25 dB higher between 100 and 800 Hz"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2, recording 001</span><span><i style="background:var(--ref)"></i>Corner reflector, recording 001</span><span><i style="background:var(--band);height:10px"></i>near-zero band ±64 Hz</span></div>
+      <figcaption>The pilot: one drone recording and one reflector recording at 4 m, same processing. Both share the central line. Only the drone has peaks beside it (near ±130, ±280, ±420, ±560, ±700 Hz), 10 to 25 dB above the reflector.</figcaption>
+    </figure>
+  </section></div>
+
+  <div class="step" id="step4"><section>
+    <h3>Reduce each recording to one number</h3>
+    <p>A picture cannot be compared across 4,500 recordings. We need one number per recording that is large when there is energy away from zero Doppler and small when there is not: the off-zero energy fraction.</p>
+    <div class="eq">F = Σ<sub>64 Hz &lt; |f| ≤ 1,000 Hz</sub> |S|² &nbsp;/&nbsp; Σ<sub>|f| ≤ 1,000 Hz</sub> |S|²
+      <small>|S|² STFT power, summed over all time frames. Numerator: power outside the near-zero band but inside the analysis band. Denominator: all power inside the analysis band. F is between 0 and 1.</small></div>
+    <div class="why"><span class="k">Why a fraction, and why fix the bands first</span><span>The receiver adjusts its gain automatically, so absolute power differs between recordings. A fraction cancels that. The two band limits were fixed from the single pilot pair before looking at the other 4,498 recordings. Choosing them afterwards would let us tune the answer.</span></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · average spectra of all 500 recordings per target · move the band limits</div>
+      <div class="controls">
+        <span class="seg" role="group" aria-label="Distance" id="metD"><button type="button" data-d="4" aria-pressed="true">4 m</button><button type="button" data-d="10" aria-pressed="false">10 m</button><button type="button" data-d="16" aria-pressed="false">16 m</button></span>
+        <label for="metN">Near-zero band ± <input type="range" id="metN" min="32" max="256" step="32" value="64"><output id="metNo"></output></label>
+        <label for="metA">Analysis band ± <input type="range" id="metA" min="288" max="1504" step="32" value="992"><output id="metAo"></output></label>
+        <button type="button" id="metReset">Project settings</button>
+      </div>
+      <canvas id="metC" class="tall" role="img" aria-label="Average Doppler spectra of drone, reflector and control with the near-zero band and analysis band shaded"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2</span><span><i style="background:var(--ref)"></i>Corner reflector</span><span><i style="background:var(--ctrl)"></i>Mavic 2 Pro (control)</span></div>
+      <div class="tbl"><table id="metT"></table></div>
+      <figcaption>The shaded centre is ignored; the dimmed edges are outside the analysis band. The table recomputes F from these average spectra, so its values differ slightly from the per-recording medians reported below. Notice two things: the fraction is tiny for every target because the central line holds almost all the power, and the bump near −1,000 Hz and the spike near +1,000 Hz sit right at the edge of the project's band.</figcaption>
+    </figure>
+  </section></div>
+
+  <div class="step" id="step5"><section>
+    <h3>Repeat 500 times and compare the spread</h3>
+    <p>One pair proves the method runs. It does not prove the difference is reliable. So F was computed for all 500 recordings of each target at each distance, and the groups were compared with a rule fixed in the proposal:</p>
+    <div class="eq">separated at a distance &nbsp;⇔&nbsp; Q25(drone) &gt; Q75(reflector)
+      <small>Q25 is the value that 25% of recordings fall below; Q75 the value 75% fall below. The rule says the middle half of the drone values lies entirely above the middle half of the reflector values.</small></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · off-zero fraction, 500 recordings per group</div>
+      <div class="controls"><label for="boxCtl"><input type="checkbox" id="boxCtl"> Show the control drone (step 6)</label></div>
+      <canvas id="boxC" class="tall" role="img" aria-label="Box plot of the off-zero fraction for drone and reflector at 4, 10 and 16 m on a logarithmic scale"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2</span><span><i style="background:var(--ref)"></i>Corner reflector</span><span><i style="background:var(--ctrl)"></i>Mavic 2 Pro (control)</span></div>
+      <figcaption>Each box is the middle 50% of recordings, the line inside is the median, whiskers span the 5th to 95th percentile, dots are a sample of 90 recordings. The vertical scale is logarithmic: each gridline is ten times the one below.</figcaption>
+    </figure>
+    <div class="tbl"><table>
+      <tr><th>Distance</th><th class="n">Inspire 2 median (Q25 to Q75)</th><th class="n">Reflector median (Q25 to Q75)</th><th class="n">Ratio</th><th>Rule</th></tr>
+      <tr><td>4 m</td><td class="n">7.96e-5 (6.82e-5 to 9.04e-5)</td><td class="n">2.10e-6 (1.99e-6 to 2.20e-6)</td><td class="n">15.8 dB</td><td>met</td></tr>
+      <tr><td>10 m</td><td class="n">5.30e-6 (4.69e-6 to 6.00e-6)</td><td class="n">2.05e-6 (1.95e-6 to 2.14e-6)</td><td class="n">4.1 dB</td><td>met</td></tr>
+      <tr><td>16 m</td><td class="n">2.35e-6 (2.21e-6 to 2.49e-6)</td><td class="n">1.58e-6 (1.49e-6 to 1.66e-6)</td><td class="n">1.7 dB</td><td>met</td></tr>
+    </table></div>
+    <div class="why"><span class="k">Why medians and quartiles</span><span>They describe the typical recording and its spread without being pulled around by a few unusual ones. The rule is deliberately modest: it describes separation in these recordings and does not claim a detection probability.</span></div>
+    <div class="plain"><span class="k">In plain words</span>dB is a ratio scale. 3 dB is about double, 10 dB is ten times. At 4 m the drone has roughly 38 times more off-zero energy than the reflector. At 16 m only about 1.5 times.</div>
+  </section></div>
+
+  <div class="step" id="step6"><section>
+    <h3>Check the result with a control drone</h3>
+    <p>Taken literally, the rule is met at 16 m. But the margin is small, and step 1 showed that the reflector and the drones were recorded in different sessions. A small constant difference between sessions would look exactly like a small drone signature.</p>
+    <p>To test that, a second drone was processed in the same way: the Mavic 2 Pro. It is small, and its average spectrum shows no blade lines at 10 m or beyond. It was recorded in the same sessions as the Inspire 2. So wherever the Mavic sits above the reflector without visible lines, that gap is the session, not a drone.</p>
+    <div class="tbl"><table>
+      <tr><th>Distance</th><th class="n">Inspire 2 vs reflector</th><th class="n">Mavic control vs reflector</th><th class="n">Inspire 2 vs Mavic control</th></tr>
+      <tr><td>4 m</td><td class="n">15.8 dB, met</td><td class="n">7.3 dB, met</td><td class="n">8.5 dB, met</td></tr>
+      <tr><td>10 m</td><td class="n">4.1 dB, met</td><td class="n">0.1 dB, not met</td><td class="n">4.1 dB, met</td></tr>
+      <tr><td>16 m</td><td class="n">1.7 dB, met</td><td class="n">1.0 dB, met</td><td class="n">0.7 dB, met</td></tr>
+    </table></div>
+    <ul>
+      <li><strong>4 m.</strong> The Mavic also separates, because at 4 m it has visible blade lines of its own. That is a real signature.</li>
+      <li><strong>10 m.</strong> The Mavic sits on the reflector (0.1 dB). The sessions agree here, so the full 4.1 dB belongs to the Inspire 2.</li>
+      <li><strong>16 m.</strong> The Mavic, with no visible lines, is still 1.0 dB above the reflector and passes the rule. So about 1.0 dB of the Inspire 2's 1.7 dB is session offset, and about 0.7 dB is the drone.</li>
+    </ul>
+    <figure class="fig">
+      <div class="figtitle">Measured · median off-zero fraction at every distance in the dataset (first 100 recordings each)</div>
+      <canvas id="allC" role="img" aria-label="Median off-zero fraction from 2 to 30 m for three targets; the Inspire 2 falls steeply and flattens near 16 m"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2</span><span><i style="background:var(--ref)"></i>Corner reflector</span><span><i style="background:var(--ctrl)"></i>Mavic 2 Pro (control)</span></div>
+      <figcaption>The Inspire 2 falls steeply with distance and flattens out near 16 m at about 2e-6, the same level the Mavic reaches by 6 m. Beyond that both drones sit on the noise floor of their sessions. The reflector's own floor wanders between about 1.4e-6 and 2.5e-6 from folder to folder, which is as large as the 16 m margin.</figcaption>
+    </figure>
+    <div class="why"><span class="k">Why this step</span><span>A test can pass for the wrong reason. The control separates "this target has a blade signature" from "this target was recorded on a different day". It was added after the first comparison and is not part of the proposal's rule, so the report presents both readings.</span></div>
+  </section></div>
+
+  <div class="step" id="step7"><section>
+    <h3>Check the physics with a blade model</h3>
+    <p>The lines in the drone spectrogram should not just exist; they should sit where spinning blades put them. Using the full 0.25 s of each recording gives a finer frequency scale (4 Hz) to measure them.</p>
+    <p>The strongest rotor lines are spaced 136 Hz apart (median over 1,000 recordings at 2 m and 4 m, middle half 136 to 138 Hz). With two blades per rotor that is the blade-passage rate, so:</p>
+    <div class="eq">f<sub>rot</sub> = 136 / 2 = 68 turns/s (4,080 rpm) &nbsp;&nbsp; v<sub>tip</sub> = 2π · 0.1905 m · 68 = 81.4 m/s &nbsp;&nbsp; f<sub>max</sub> = 2 · 81.4 / 0.1202 = 1,355 Hz
+      <small>L = 0.1905 m is half the 15-inch propeller diameter of the Inspire 2.</small></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · average full-length spectrum at 2 m, 4 Hz resolution</div>
+      <div class="controls">
+        <label for="finBp"><input type="checkbox" id="finBp" checked> Multiples of 136 Hz (blade passage)</label>
+        <label for="finCb"><input type="checkbox" id="finCb"> Multiples of 71.4 Hz (non-rotor comb)</label>
+      </div>
+      <canvas id="finC" class="tall" role="img" aria-label="Fine spectrum of the Inspire 2 and reflector at 2 m with the predicted maximum Doppler marked at plus and minus 1,355 Hz"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>Inspire 2, 2 m</span><span><i style="background:var(--ref)"></i>Corner reflector, 2 m</span><span><i style="background:var(--fg)"></i>model f<sub>max</sub> = ±1,355 Hz</span></div>
+      <figcaption>The drone's broad rotor energy fades into the floor at about ±1,400 Hz, within one 100 Hz measuring step of the predicted ±1,355 Hz. The prediction used only the line spacing, the blade length and the wavelength.</figcaption>
+    </figure>
+    <div class="tbl"><table>
+      <tr><th>Check</th><th>Measured</th><th>Model or expectation</th><th>Verdict</th></tr>
+      <tr><td>Blade-passage rate</td><td class="num">136 Hz</td><td>model input: 68 turns/s, tip 81 m/s</td><td>input</td></tr>
+      <tr><td>Largest Doppler</td><td class="num">about 1,400 Hz</td><td class="num">1,355 Hz</td><td>agrees</td></tr>
+      <tr><td>Fall-off with distance</td><td class="num">−35 dB per tenfold distance</td><td class="num">−40 dB (echo power ∝ R⁻⁴)</td><td>close</td></tr>
+      <tr><td>Blade-passage rate expected from hover thrust</td><td class="num">136 Hz</td><td class="num">105 to 135 Hz (rough)</td><td>upper edge</td></tr>
+    </table></div>
+    <div class="eq">P<sub>echo</sub> ∝ 1 / R⁴ &nbsp;&nbsp;&nbsp;&nbsp; T = C<sub>T</sub> · ρ · n² · D⁴
+      <small>Left: radar equation. The wave spreads on the way out and again on the way back, so doubling the distance R cuts the echo by 16 (12 dB). Right: propeller thrust T at n turns/s with diameter D and air density ρ; used with an assumed thrust coefficient C<sub>T</sub> of 0.09 to 0.12 and a mass of 3.44 to 4.25 kg to estimate hover speed independently.</small></div>
+    <figure class="fig">
+      <div class="figtitle">Measured · line power above the far-distance floor</div>
+      <canvas id="sclC" role="img" aria-label="Line power versus distance for rotor lines, the 71 Hz line and the comb, with an R to the minus four reference slope"></canvas>
+      <div class="legend"><span><i style="background:var(--drone)"></i>rotor lines, 100 to 1,000 Hz</span><span><i style="background:var(--why-edge)"></i>71 Hz line</span><span><i style="background:var(--comb)"></i>71.4 Hz comb, 1.5 to 3 kHz</span><span><i style="background:var(--muted)"></i>R⁻⁴ reference</span></div>
+      <figcaption>Distance is on a logarithmic axis, so a power law is a straight line. The rotor lines fall at −35 dB per tenfold distance over 2 to 10 m, close to the −40 dB of a two-way radar echo.</figcaption>
+    </figure>
+    <div class="why"><span class="k">Why this step</span><span>Without it, "extra energy off zero" could be anything the drone does. The model ties the measured lines to blade length, rotor speed and wavelength, and it makes a prediction (where the signature ends) that the data could have contradicted. It also confirms the ±1,000 Hz analysis band covers most of the rotor energy. It rules out reading 136 Hz as the rotation rate itself: that would put the edge near 2.7 kHz.</span></div>
+  </section></div>
+</section>
+
+<section id="caveats">
+  <h2>Limits and surprises</h2>
+  <dl>
+    <dt>A second line family</dt><dd>The Inspire 2 recordings contain narrow lines at multiples of 71.4 Hz (a 14 ms period); the Mavic 2 Pro has the same at 100 Hz (10 ms). They are too sharp and too constant to be rotors. They hold about 22% of the Inspire 2 off-zero energy at 4 m and 10 m (about 1 dB). Their cause is not identified; a fixed period suggests drone electronics or its radio link. The metric therefore counts all drone-specific off-zero energy, not blades alone. Tick the comb box in the step 7 figure to see them.</dd>
+    <dt>Different sessions</dt><dd>Reflector 2025, drones 2023. A constant offset between sessions cannot be separated from a target effect with this metric alone. The control drone estimates it at about 1 dB at 16 m and 0.1 dB at 10 m.</dd>
+    <dt>Reflector channel</dt><dd>The reflector's real channel appears to be computed from the imaginary one. Inside ±1 kHz this does not change the picture, but it is a processing difference between the groups.</dd>
+    <dt>Band edge</dt><dd>The ±1,000 Hz limit touches two features that are not Doppler: a spur at +1,024 Hz (second harmonic of the reference tone) and a bump near −1,024 Hz (near DC in the raw recording). Narrowing to ±768 or ±512 Hz leaves all three Inspire 2 verdicts unchanged. The band was not changed after the fact.</dd>
+    <dt>Assumptions in the model</dt><dd>The thrust coefficient range is an assumption, the drone's take-off mass is unknown, and the radar height is not stated in the paper. The model assumes the radar looks along the rotor plane.</dd>
+    <dt>What the rule does not say</dt><dd>It describes these recordings: one drone model, one reflector, indoor-scale distances, hover only. It is not a detection range for drones in general.</dd>
+  </dl>
+</section>
+
+<section id="status">
+  <h2>Where it stands</h2>
+  <div class="tbl"><table>
+    <tr><th>Date</th><th>Milestone</th><th>State</th></tr>
+    <tr><td class="num">9 Dec 2026</td><td>Status #1: one matched pair of measured spectrograms</td><td>done (step 3)</td></tr>
+    <tr><td class="num">6 Jan 2027</td><td>Status #2 and slides: distance comparison and interpretation</td><td>analysis done (steps 4 to 7), slides not started</td></tr>
+    <tr><td class="num">21 Jan 2027</td><td>Final report and reproducible code</td><td>code runs end to end; report not started</td></tr>
+  </table></div>
+  <p><strong>Answer so far.</strong> The off-zero Doppler energy fraction separates the hovering Inspire 2 from the corner reflector clearly at 4 m and 10 m. At 16 m the proposal's rule is met by a margin (1.7 dB) that is mostly explained by a session offset (about 1.0 dB). The farthest distance where the separation is clearly a drone signature is 10 m.</p>
+</section>
+
+<section id="glossary">
+  <h2>Glossary</h2>
+  <dl>
+    <dt>CW radar</dt><dd>Continuous-wave radar. Transmits a steady tone. Measures motion (Doppler), not distance.</dd>
+    <dt>Doppler shift</dt><dd>Change in echo frequency caused by motion along the line of sight. Zero for a stationary target.</dd>
+    <dt>Micro-Doppler</dt><dd>Doppler from parts of a target that move relative to its body, such as blades.</dd>
+    <dt>I/Q samples</dt><dd>Complex samples with two parts. They keep the sign of the Doppler shift, so approaching and receding can be told apart.</dd>
+    <dt>Spectrogram, STFT</dt><dd>A picture of frequency content over time, made by taking spectra of short overlapping windows.</dd>
+    <dt>Hann window</dt><dd>A smooth taper applied to each window so a strong line leaks less into its neighbours.</dd>
+    <dt>dB, dBc</dt><dd>A logarithmic ratio: 10 dB is ten times the power, 3 dB about double. dBc means relative to the carrier, here the zero-Doppler line.</dd>
+    <dt>Quartiles, IQR</dt><dd>Q25 and Q75 bound the middle half of a set of values. Their difference is the interquartile range.</dd>
+    <dt>Corner reflector</dt><dd>A metal target that reflects radar strongly back to its source and has no moving parts.</dd>
+    <dt>Noise floor</dt><dd>The level of the measurement when no signal of interest is present. Nothing below it can be seen.</dd>
+  </dl>
+</section>
+
+<section id="repro">
+  <h2>Reproduce it</h2>
+  <p>Everything runs from the project folder with Python (numpy, scipy, matplotlib, h5py). Each script writes its figure, numbers and a run note to <code>outputs/</code>.</p>
+<pre>.venv/bin/python cw_pilot.py "4m/Inspire 2/Raw File/Inspire 2_4m_001.mat" \
+    "4m/Corner Reflector/Raw File/Corner Reflector_4m_001.mat" \
+    --distance-m 4 --output outputs/pilot_4m.png      # step 3
+.venv/bin/python cw_distance.py                       # steps 4 to 6
+.venv/bin/python cw_diagnostics.py                    # band sensitivity
+.venv/bin/python cw_model_check.py                    # step 7
+.venv/bin/python web/build_page.py                    # this page</pre>
+  <footer>
+    <p>Sources: S.-K. Han and Y.-H. Jung, "A Time-Synchronized Multi-Sensor drone dataset acquired from multiple radars and RF receiver", Scientific Data 13, 407 (2026), <a href="https://doi.org/10.1038/s41597-026-06802-6">doi:10.1038/s41597-026-06802-6</a>. Dataset: <a href="https://doi.org/10.25452/figshare.plus.30027313">TSMS-Drone on Figshare</a>. V. C. Chen et al., "Micro-Doppler effect in radar", IEEE Trans. AES, 2006, <a href="https://doi.org/10.1109/TAES.2006.1603402">doi:10.1109/TAES.2006.1603402</a>. Figures marked "Measured" are computed from the dataset; figures marked "Illustration" or "Simulation" are not data.</p>
+  </footer>
+</section>
+</main>
+</div>
+
+<script>
+const D = {"pair":{"drone":{"file":"Inspire 2_4m_001.mat","db":[[-65.6,-61.0,-59.1,-62.8,-73.9,-73.4,-72.9,-84.3,-74.8,-84.1,-66.4,-60.8,-61.7,-68.7,-70.6,-63.5,-69.3,-62.8,-61.9,-68.7,-83.6,-75.2,-69.3,-64.9,-66.3,-77.3,-70.0,-67.1,-69.0],[-67.4,-66.3,-70.2,-67.0,-67.2,-73.5,-78.8,-73.3,-74.8,-74.8,-71.1,-63.5,-67.0,-82.8,-75.3,-65.3,-63.1,-68.1,-64.6,-65.1,-71.6,-72.7,-73.1,-65.4,-68.5,-74.9,-72.1,-70.8,-69.2],[-71.6,-68.0,-69.1,-73.7,-72.2,-70.0,-73.4,-71.4,-78.2,-78.2,-74.3,-69.4,-73.1,-76.8,-71.7,-73.9,-66.8,-72.3,-73.2,-64.4,-63.9,-67.6,-71.1,-73.7,-72.4,-75.5,-72.1,-71.9,-70.1],[-71.1,-66.3,-71.3,-71.7,-70.5,-73.0,-82.8,-78.2,-71.7,-71.3,-80.2,-74.1,-77.6,-69.9,-69.8,-74.5,-72.8,-71.1,-78.0,-68.1,-64.9,-77.2,-69.9,-73.3,-80.2,-71.9,-75.1,-68.0,-77.8],[-72.7,-67.2,-64.6,-63.3,-62.5,-66.8,-74.3,-76.3,-75.5,-67.0,-69.0,-70.9,-72.3,-69.5,-68.4,-77.0,-76.0,-86.3,-71.4,-96.5,-68.6,-66.5,-64.8,-65.0,-68.8,-72.1,-71.4,-65.0,-64.7],[-71.0,-72.4,-71.1,-63.2,-64.2,-65.5,-66.7,-74.9,-71.9,-65.7,-69.3,-72.4,-69.4,-77.9,-68.5,-70.0,-72.2,-71.3,-101.2,-69.4,-69.2,-69.9,-65.9,-67.4,-70.0,-84.4,-66.7,-65.9,-67.9],[-76.8,-77.4,-78.8,-69.2,-75.0,-74.2,-67.9,-68.5,-67.9,-67.9,-77.6,-90.0,-74.5,-68.6,-65.9,-72.9,-71.2,-67.3,-65.6,-63.0,-66.5,-69.4,-72.8,-76.8,-75.0,-75.3,-69.2,-68.4,-71.0],[-72.4,-79.1,-79.4,-73.7,-72.1,-79.1,-71.5,-66.8,-68.1,-78.1,-77.6,-75.8,-77.7,-73.3,-65.2,-68.3,-73.6,-71.9,-64.1,-62.9,-66.8,-82.6,-71.4,-77.3,-80.9,-77.5,-87.8,-71.0,-68.2],[-67.5,-69.9,-72.0,-67.3,-67.3,-62.5,-66.5,-63.1,-64.9,-62.8,-62.3,-66.7,-64.9,-61.5,-71.0,-66.0,-77.8,-66.5,-71.3,-65.1,-68.2,-67.6,-63.2,-63.5,-63.0,-65.0,-62.8,-61.2,-69.9],[-65.0,-63.3,-64.5,-61.1,-57.8,-56.6,-57.0,-55.9,-54.8,-55.6,-56.9,-56.7,-55.8,-56.9,-59.0,-58.4,-59.1,-61.1,-64.1,-61.7,-63.1,-63.5,-58.6,-58.2,-58.1,-56.0,-54.9,-55.9,-57.8],[-74.5,-62.6,-72.4,-60.8,-60.4,-60.9,-61.0,-59.4,-55.7,-60.9,-63.1,-61.6,-56.2,-62.2,-64.5,-59.1,-58.1,-61.9,-70.9,-61.4,-67.7,-69.6,-61.9,-63.5,-66.8,-57.8,-59.4,-59.0,-65.3],[-66.6,-65.1,-63.8,-63.0,-65.2,-65.9,-64.6,-63.0,-63.3,-69.6,-72.5,-64.9,-61.9,-65.4,-71.8,-71.4,-67.2,-64.3,-64.6,-66.7,-68.5,-72.9,-72.9,-67.6,-67.8,-65.2,-70.3,-66.6,-68.4],[-71.1,-72.7,-72.7,-75.5,-69.3,-69.7,-68.3,-70.9,-70.5,-77.1,-73.8,-66.1,-80.6,-66.2,-71.2,-70.6,-68.0,-70.9,-66.5,-72.2,-86.7,-72.4,-67.8,-70.9,-76.9,-69.0,-68.6,-67.6,-72.1],[-64.3,-75.5,-78.1,-75.7,-72.2,-71.7,-73.2,-70.9,-71.6,-65.7,-62.9,-59.4,-59.0,-59.6,-58.2,-56.3,-56.4,-57.2,-57.4,-58.6,-60.8,-60.6,-59.2,-59.1,-60.7,-61.4,-65.7,-63.5,-60.1],[-60.5,-62.5,-67.2,-70.6,-66.4,-66.5,-64.8,-63.0,-68.3,-61.4,-57.6,-57.4,-57.1,-70.4,-56.5,-54.0,-56.6,-60.9,-58.2,-55.6,-57.0,-65.0,-60.8,-57.5,-58.9,-61.2,-73.5,-62.4,-57.8],[-63.6,-62.9,-65.4,-67.2,-71.3,-71.9,-71.3,-61.9,-60.9,-60.0,-62.3,-75.0,-61.1,-59.6,-58.4,-61.6,-67.7,-74.0,-67.5,-63.1,-61.3,-65.2,-67.2,-65.1,-71.1,-67.1,-65.7,-66.4,-62.5],[-70.8,-68.8,-72.8,-78.6,-88.1,-79.0,-69.9,-65.5,-68.0,-69.0,-69.4,-78.4,-64.6,-65.5,-66.5,-70.5,-81.2,-80.9,-76.2,-81.1,-75.6,-70.5,-75.5,-77.0,-73.0,-69.6,-71.1,-78.9,-73.1],[-56.0,-56.8,-58.0,-59.2,-58.7,-59.1,-57.9,-64.0,-67.5,-69.1,-66.6,-59.9,-57.0,-60.1,-62.1,-61.3,-61.7,-61.0,-59.5,-59.7,-60.5,-63.1,-62.2,-60.8,-60.5,-63.5,-65.9,-63.6,-60.3],[-49.9,-54.9,-58.8,-54.7,-53.4,-51.9,-51.0,-53.7,-60.1,-76.8,-59.1,-54.9,-52.5,-52.1,-54.0,-62.2,-58.8,-53.7,-53.1,-54.3,-56.0,-61.8,-62.5,-54.8,-52.6,-55.0,-65.5,-59.8,-53.6],[-51.8,-61.9,-78.0,-58.5,-58.8,-56.9,-51.7,-55.2,-57.5,-58.0,-58.0,-66.5,-56.2,-57.1,-54.4,-57.3,-57.2,-58.1,-56.1,-62.8,-59.0,-60.2,-62.9,-59.1,-53.2,-54.8,-60.6,-57.4,-54.9],[-58.1,-63.5,-72.0,-63.5,-61.7,-59.0,-59.5,-67.5,-66.5,-59.2,-60.2,-64.7,-63.0,-68.8,-61.1,-57.3,-61.9,-70.4,-65.7,-62.0,-63.7,-64.2,-66.8,-68.6,-60.8,-60.1,-79.2,-62.4,-62.7],[-62.4,-65.5,-71.4,-68.4,-63.8,-71.8,-59.5,-61.9,-59.8,-57.3,-59.0,-55.3,-56.8,-55.4,-56.1,-57.6,-53.6,-55.0,-54.3,-53.4,-52.8,-53.0,-56.2,-55.2,-56.2,-58.5,-58.9,-63.2,-59.6],[-55.3,-58.4,-59.0,-57.8,-54.9,-52.0,-52.1,-54.7,-53.0,-48.7,-46.5,-46.3,-46.7,-47.0,-46.4,-45.6,-45.9,-47.3,-46.5,-44.3,-43.1,-44.0,-46.4,-49.1,-49.4,-48.9,-49.4,-50.9,-53.2],[-57.3,-62.8,-70.2,-56.0,-51.7,-50.9,-52.5,-63.7,-57.6,-49.4,-47.5,-48.1,-49.9,-51.0,-48.6,-46.4,-48.4,-54.2,-51.7,-46.1,-45.1,-45.7,-49.5,-56.3,-55.2,-50.6,-50.4,-52.0,-59.4],[-66.9,-77.3,-67.3,-58.7,-58.7,-60.8,-60.4,-61.5,-68.2,-56.8,-61.4,-65.1,-66.5,-78.8,-63.0,-57.5,-60.2,-69.4,-60.3,-58.1,-61.7,-59.0,-59.1,-76.5,-63.6,-64.0,-66.7,-61.9,-63.9],[-68.8,-69.9,-67.3,-62.0,-68.1,-66.3,-68.6,-64.0,-64.2,-63.7,-76.9,-75.8,-69.7,-69.2,-74.6,-71.7,-64.6,-78.8,-64.2,-73.1,-67.8,-69.0,-68.3,-65.3,-69.6,-72.3,-65.9,-69.3,-69.8],[-58.5,-56.5,-53.7,-51.7,-51.1,-52.3,-54.6,-64.8,-65.1,-75.8,-62.8,-59.9,-57.5,-54.5,-55.2,-55.5,-56.7,-58.4,-58.1,-57.7,-57.9,-58.9,-61.8,-60.1,-64.3,-63.0,-60.0,-59.4,-58.5],[-57.4,-55.2,-51.6,-49.0,-49.6,-49.5,-52.2,-56.1,-60.8,-67.4,-59.8,-56.9,-52.2,-51.7,-52.8,-55.7,-56.3,-59.8,-59.3,-58.1,-56.6,-56.1,-57.9,-58.8,-60.5,-60.7,-72.3,-59.7,-56.5],[-56.7,-55.8,-65.1,-52.3,-58.1,-51.6,-55.4,-54.9,-53.1,-57.3,-54.3,-61.1,-51.4,-59.7,-55.7,-59.5,-55.8,-57.9,-56.7,-56.0,-59.7,-55.8,-58.6,-56.2,-59.7,-55.8,-55.6,-58.2,-55.9],[-52.7,-57.4,-55.3,-53.6,-51.8,-52.8,-52.4,-53.1,-52.0,-51.9,-53.3,-52.2,-54.4,-53.7,-54.2,-56.4,-53.6,-53.6,-54.7,-53.7,-54.6,-56.5,-52.7,-53.7,-53.4,-53.7,-54.4,-55.2,-52.8],[-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.1,-6.1,-6.1,-6.1,-6.1,-6.1,-6.1],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.0,0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.1,-0.1],[-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.1,-6.1,-6.1,-6.1,-6.0,-6.1],[-54.7,-50.9,-51.8,-53.8,-55.8,-55.1,-53.8,-53.8,-53.3,-53.8,-53.0,-54.9,-54.1,-52.6,-54.7,-53.6,-55.1,-59.8,-54.8,-57.7,-56.0,-54.3,-54.3,-58.9,-58.4,-60.2,-55.5,-52.6,-56.9],[-49.6,-64.9,-48.2,-63.9,-51.9,-65.4,-52.4,-54.5,-56.5,-51.5,-64.1,-52.7,-68.4,-51.2,-59.4,-55.8,-58.8,-61.4,-58.3,-57.6,-58.3,-53.7,-59.2,-52.2,-64.3,-53.7,-63.8,-51.6,-65.1],[-44.2,-44.8,-45.1,-47.5,-49.7,-52.3,-53.6,-53.2,-51.8,-51.6,-52.5,-51.2,-51.1,-51.0,-54.8,-57.6,-62.1,-68.7,-64.7,-56.2,-52.8,-49.9,-48.9,-47.8,-48.6,-48.9,-49.5,-50.3,-54.2],[-46.4,-47.2,-49.1,-51.8,-55.2,-58.2,-64.5,-60.6,-57.3,-58.8,-56.3,-55.7,-54.7,-55.7,-59.3,-62.8,-68.7,-65.7,-63.6,-58.3,-54.2,-53.9,-51.1,-52.0,-51.9,-52.2,-54.6,-54.7,-59.6],[-59.1,-71.3,-61.1,-70.3,-68.6,-70.9,-71.4,-61.7,-68.6,-72.8,-70.6,-74.1,-72.0,-74.5,-76.1,-74.9,-75.2,-69.9,-73.5,-66.8,-67.5,-75.7,-64.0,-72.3,-68.4,-65.1,-78.5,-67.0,-70.3],[-62.5,-62.1,-59.9,-55.0,-57.5,-59.7,-56.0,-58.7,-65.7,-62.5,-58.8,-62.4,-60.9,-60.7,-59.4,-57.5,-56.1,-58.2,-59.7,-66.5,-60.1,-59.7,-58.2,-65.4,-68.0,-67.8,-60.8,-57.8,-57.1],[-53.6,-50.3,-50.0,-54.2,-56.2,-49.1,-46.1,-47.0,-51.1,-53.7,-48.3,-47.5,-49.2,-56.5,-53.5,-47.0,-45.2,-46.3,-50.9,-56.2,-49.3,-46.0,-46.2,-49.4,-54.1,-51.9,-47.8,-45.9,-46.8],[-51.5,-50.3,-50.9,-55.4,-56.3,-49.0,-45.8,-45.5,-46.9,-47.6,-46.8,-46.5,-47.7,-49.8,-49.4,-46.7,-45.2,-45.7,-47.3,-48.2,-46.5,-45.2,-45.1,-46.3,-48.0,-47.8,-46.2,-45.6,-46.5],[-59.4,-66.2,-60.3,-63.1,-60.2,-57.5,-57.0,-54.7,-55.8,-55.2,-56.3,-58.3,-56.5,-57.6,-58.2,-56.9,-57.8,-57.7,-55.6,-56.2,-54.0,-57.4,-54.6,-54.9,-56.0,-56.0,-58.1,-56.0,-58.2],[-58.6,-61.9,-73.5,-61.5,-57.8,-58.5,-60.6,-66.3,-62.2,-60.7,-59.0,-59.5,-63.6,-61.0,-57.1,-57.7,-60.6,-62.2,-70.8,-67.5,-58.4,-57.5,-63.3,-61.0,-57.4,-61.1,-68.0,-70.1,-59.3],[-53.1,-65.5,-56.7,-55.3,-60.5,-50.5,-51.3,-60.2,-62.0,-56.0,-62.9,-52.7,-51.4,-53.3,-55.3,-52.5,-56.3,-69.7,-57.0,-55.8,-55.5,-51.4,-50.2,-50.7,-55.7,-57.3,-55.6,-55.3,-62.6],[-50.7,-54.8,-51.4,-51.4,-52.9,-48.2,-48.2,-52.9,-54.6,-54.0,-55.7,-50.9,-50.0,-54.8,-68.5,-54.6,-53.8,-56.1,-54.3,-56.8,-71.3,-52.9,-49.1,-49.5,-55.0,-56.4,-51.7,-51.4,-53.7],[-55.3,-54.8,-55.7,-54.5,-53.4,-52.8,-54.1,-54.9,-56.0,-58.6,-57.1,-56.5,-58.1,-61.5,-62.7,-61.1,-60.1,-58.5,-60.2,-62.9,-62.6,-60.3,-58.6,-57.8,-57.1,-59.3,-57.5,-56.8,-57.1],[-67.8,-64.7,-66.2,-66.9,-69.1,-63.3,-76.2,-71.7,-61.8,-66.0,-68.4,-66.4,-70.9,-66.1,-67.1,-64.3,-67.2,-66.6,-67.8,-74.6,-70.2,-64.2,-63.4,-65.2,-72.0,-75.1,-67.7,-74.3,-69.2],[-58.4,-61.0,-62.8,-59.0,-60.8,-61.6,-62.1,-64.0,-63.3,-61.5,-64.9,-59.3,-59.9,-64.7,-60.8,-69.2,-60.4,-62.3,-64.8,-59.6,-63.8,-58.8,-56.2,-61.1,-62.2,-62.2,-64.1,-64.7,-61.4],[-54.1,-56.9,-57.5,-55.9,-69.9,-61.0,-68.0,-66.0,-65.8,-59.3,-62.0,-55.8,-56.8,-63.3,-58.1,-58.6,-55.3,-55.1,-55.7,-52.9,-56.3,-53.5,-53.5,-65.8,-59.3,-60.3,-70.9,-69.7,-64.4],[-55.1,-55.2,-55.7,-56.7,-59.4,-63.6,-67.5,-65.0,-60.8,-59.6,-59.3,-59.2,-59.0,-60.7,-61.8,-58.2,-56.1,-54.7,-54.1,-53.7,-53.5,-53.5,-55.1,-58.7,-62.6,-65.3,-71.6,-78.9,-75.4],[-62.5,-74.2,-64.3,-65.0,-66.3,-68.3,-81.7,-65.4,-72.1,-66.6,-76.0,-72.6,-74.3,-71.1,-77.8,-72.1,-69.5,-67.3,-66.5,-64.8,-67.3,-62.7,-68.2,-67.2,-75.5,-79.7,-78.5,-78.3,-73.9],[-64.4,-63.4,-67.0,-65.6,-65.3,-68.0,-65.8,-76.8,-67.7,-68.0,-73.4,-82.8,-72.3,-73.3,-78.2,-78.1,-77.4,-73.7,-70.8,-71.3,-71.7,-70.5,-67.4,-69.4,-70.3,-67.7,-70.4,-77.3,-77.9],[-70.5,-63.7,-78.2,-69.0,-65.4,-77.1,-60.5,-59.2,-58.2,-61.9,-65.5,-62.3,-60.2,-62.6,-60.6,-60.0,-62.7,-68.2,-64.9,-70.7,-70.3,-70.6,-60.8,-64.6,-60.7,-58.2,-63.5,-65.5,-63.1],[-66.9,-65.3,-68.4,-83.3,-68.8,-62.3,-58.3,-56.5,-56.5,-57.8,-58.6,-57.9,-56.7,-56.3,-56.4,-56.9,-59.2,-62.3,-64.7,-65.2,-65.3,-61.4,-57.9,-56.7,-56.4,-56.8,-58.8,-60.4,-61.6],[-67.7,-70.0,-68.9,-73.0,-66.2,-70.1,-62.9,-65.8,-63.2,-67.2,-62.5,-66.6,-61.6,-62.8,-61.9,-64.2,-65.8,-66.5,-71.9,-72.9,-67.1,-71.9,-60.9,-65.0,-61.1,-67.9,-67.0,-65.2,-74.5],[-63.4,-63.4,-62.6,-63.0,-66.8,-85.8,-66.9,-64.1,-66.1,-66.9,-65.6,-65.1,-63.8,-63.8,-64.8,-64.9,-71.4,-72.1,-65.2,-64.5,-66.8,-67.1,-64.2,-64.8,-65.4,-72.2,-80.4,-70.2,-62.1],[-66.6,-67.8,-64.7,-66.9,-64.2,-64.3,-68.3,-65.7,-69.6,-69.0,-80.5,-69.9,-70.1,-66.9,-73.4,-66.1,-74.1,-73.8,-63.9,-68.7,-67.9,-80.3,-66.8,-67.4,-66.4,-66.4,-70.2,-70.2,-63.9],[-76.4,-74.5,-68.8,-66.8,-62.7,-58.7,-60.8,-61.1,-62.0,-65.6,-67.8,-69.4,-66.1,-68.0,-74.0,-72.8,-67.5,-66.1,-62.3,-66.6,-67.5,-69.3,-74.7,-83.6,-77.0,-66.4,-64.6,-65.5,-62.2],[-69.2,-78.3,-67.6,-66.1,-66.1,-61.0,-62.8,-60.8,-65.2,-69.8,-66.3,-78.1,-65.7,-71.9,-76.3,-70.2,-65.7,-67.4,-64.4,-62.9,-72.7,-71.4,-78.0,-81.8,-71.1,-77.0,-69.4,-66.8,-64.3],[-68.8,-67.4,-68.2,-69.7,-67.8,-68.2,-81.6,-67.0,-64.6,-71.0,-68.4,-65.1,-70.6,-70.6,-68.5,-67.7,-73.1,-74.6,-68.9,-68.5,-69.5,-68.6,-71.8,-73.8,-69.8,-70.8,-72.8,-78.8,-71.7],[-76.8,-68.9,-76.3,-77.3,-65.6,-69.6,-77.4,-68.9,-68.7,-69.1,-67.0,-68.3,-73.5,-72.2,-70.3,-70.4,-87.5,-74.6,-71.7,-76.4,-69.9,-68.5,-70.1,-81.2,-71.8,-72.8,-78.0,-73.5,-91.3],[-69.4,-65.6,-68.3,-65.1,-66.2,-76.9,-70.2,-81.7,-78.4,-66.9,-63.5,-68.0,-67.9,-66.1,-69.4,-67.7,-74.1,-70.3,-73.5,-70.3,-64.8,-70.4,-65.8,-65.9,-71.1,-72.9,-71.4,-68.8,-70.6],[-65.8,-62.3,-63.1,-62.4,-63.5,-66.9,-68.2,-70.3,-67.6,-67.2,-69.8,-65.8,-67.6,-63.3,-63.0,-69.8,-73.4,-67.8,-70.1,-69.5,-62.8,-63.7,-66.0,-64.1,-72.2,-71.5,-66.5,-68.1,-71.2]]},"f":[-992.0,-960.0,-928.0,-896.0,-864.0,-832.0,-800.0,-768.0,-736.0,-704.0,-672.0,-640.0,-608.0,-576.0,-544.0,-512.0,-480.0,-448.0,-416.0,-384.0,-352.0,-320.0,-288.0,-256.0,-224.0,-192.0,-160.0,-128.0,-96.0,-64.0,-32.0,0.0,32.0,64.0,96.0,128.0,160.0,192.0,224.0,256.0,288.0,320.0,352.0,384.0,416.0,448.0,480.0,512.0,544.0,576.0,608.0,640.0,672.0,704.0,736.0,768.0,800.0,832.0,864.0,896.0,928.0,960.0,992.0],"t":[0.0156,0.0234,0.0312,0.0391,0.0469,0.0547,0.0625,0.0703,0.0781,0.0859,0.0938,0.1016,0.1094,0.1172,0.125,0.1328,0.1406,0.1484,0.1562,0.1641,0.1719,0.1797,0.1875,0.1953,0.2031,0.2109,0.2188,0.2266,0.2344],"ref":{"file":"Corner Reflector_4m_001.mat","db":[[-71.3,-76.1,-86.9,-81.4,-78.8,-74.0,-69.7,-69.7,-79.3,-70.3,-65.7,-68.2,-78.1,-70.6,-68.4,-75.2,-70.2,-69.0,-74.0,-72.1,-67.8,-65.7,-64.7,-67.8,-74.0,-76.2,-71.1,-75.5,-70.4],[-78.1,-77.5,-74.6,-72.5,-75.5,-74.0,-77.5,-79.3,-75.3,-73.4,-66.8,-65.8,-71.3,-69.4,-67.8,-73.2,-76.1,-74.6,-89.2,-75.8,-70.9,-67.1,-65.2,-68.0,-78.0,-71.0,-67.7,-68.0,-67.3],[-73.9,-73.9,-72.6,-69.8,-77.2,-73.8,-77.5,-81.5,-74.2,-84.0,-73.3,-68.6,-77.6,-72.8,-77.0,-72.1,-70.6,-77.1,-82.8,-83.3,-81.4,-74.5,-77.8,-74.6,-78.6,-73.4,-68.1,-66.4,-68.5],[-70.6,-71.4,-72.8,-70.5,-78.4,-73.6,-69.2,-71.1,-74.6,-78.0,-87.8,-73.0,-69.4,-83.3,-79.1,-74.2,-71.5,-73.9,-78.6,-76.7,-73.3,-74.9,-80.4,-84.9,-89.4,-80.1,-80.6,-73.5,-82.5],[-70.3,-71.4,-70.2,-73.3,-84.8,-72.5,-69.5,-71.7,-86.3,-80.3,-76.8,-72.6,-70.4,-72.1,-73.3,-81.6,-80.0,-76.8,-86.9,-74.4,-73.9,-82.2,-81.0,-94.1,-84.6,-84.7,-87.1,-79.6,-72.5],[-73.4,-80.7,-74.3,-93.5,-74.1,-77.8,-79.8,-73.9,-73.0,-73.0,-74.1,-83.1,-74.7,-72.1,-73.2,-78.7,-86.6,-78.3,-78.4,-77.8,-81.5,-76.8,-76.7,-85.5,-82.1,-79.1,-87.5,-81.0,-73.2],[-73.1,-75.4,-77.2,-75.3,-82.4,-77.1,-83.1,-83.3,-73.4,-73.4,-89.1,-74.1,-74.7,-87.1,-81.0,-75.9,-72.4,-75.1,-78.5,-76.2,-75.7,-74.9,-74.7,-75.0,-76.0,-77.8,-89.3,-82.8,-83.4],[-73.6,-71.0,-71.3,-71.8,-78.6,-77.6,-77.5,-81.1,-80.9,-77.4,-75.2,-73.8,-77.2,-73.5,-74.3,-74.0,-70.6,-69.6,-73.3,-84.7,-72.0,-80.7,-77.6,-78.6,-79.1,-83.8,-80.2,-81.7,-82.5],[-73.7,-70.1,-68.1,-73.2,-78.6,-90.2,-77.5,-76.7,-76.9,-84.0,-75.2,-82.1,-86.4,-71.9,-70.0,-88.8,-75.1,-76.7,-71.1,-73.1,-72.1,-73.1,-81.6,-103.0,-87.7,-88.6,-89.8,-78.7,-83.5],[-79.5,-77.2,-71.6,-78.1,-84.7,-84.1,-78.5,-75.5,-84.5,-71.5,-74.4,-89.4,-78.5,-69.1,-70.2,-79.9,-77.7,-76.0,-71.1,-79.7,-74.2,-75.4,-94.7,-80.7,-77.1,-74.3,-75.5,-76.7,-91.2],[-77.6,-83.6,-77.3,-78.8,-80.3,-77.2,-74.8,-74.9,-76.8,-68.8,-67.5,-71.9,-72.2,-71.1,-73.4,-77.8,-75.5,-82.8,-70.9,-71.0,-79.7,-83.5,-76.9,-72.6,-70.6,-71.1,-72.3,-74.3,-82.8],[-84.0,-86.3,-77.4,-73.2,-73.9,-73.8,-73.8,-80.2,-106.5,-70.9,-64.8,-66.6,-82.3,-74.2,-84.8,-74.7,-76.6,-75.5,-73.5,-71.8,-79.0,-83.9,-74.0,-71.8,-77.2,-76.1,-82.5,-77.2,-81.7],[-78.6,-88.0,-81.5,-71.6,-77.8,-80.7,-78.7,-90.9,-85.3,-75.8,-68.5,-68.3,-71.9,-77.0,-73.4,-73.4,-77.8,-72.2,-84.5,-73.1,-75.1,-78.7,-74.4,-72.4,-74.1,-75.6,-96.2,-81.2,-95.8],[-74.6,-80.5,-76.8,-71.4,-73.4,-86.5,-78.0,-79.6,-81.1,-81.3,-75.5,-81.5,-79.6,-83.7,-74.7,-71.8,-71.6,-75.7,-75.4,-75.8,-74.3,-77.1,-81.7,-72.8,-69.5,-76.4,-82.3,-76.3,-73.9],[-71.8,-79.2,-76.9,-72.0,-80.5,-73.7,-71.4,-71.6,-73.5,-76.4,-80.2,-87.6,-94.2,-84.1,-70.1,-73.8,-70.2,-71.0,-70.7,-73.8,-70.3,-73.3,-72.7,-74.6,-71.9,-72.5,-76.7,-81.3,-74.4],[-77.6,-84.7,-82.5,-73.0,-72.2,-71.1,-80.6,-71.4,-78.2,-78.7,-84.6,-78.2,-77.4,-72.5,-67.8,-66.5,-67.3,-68.3,-66.0,-66.3,-73.0,-86.0,-78.1,-73.6,-71.9,-69.4,-72.3,-78.6,-87.0],[-80.8,-80.4,-80.4,-71.4,-70.8,-72.5,-75.2,-70.8,-72.1,-74.6,-74.7,-75.0,-82.0,-71.6,-76.1,-69.7,-72.7,-84.5,-68.8,-70.1,-74.9,-81.6,-77.3,-71.3,-69.8,-78.3,-71.9,-79.8,-77.2],[-76.8,-74.1,-72.1,-70.0,-81.8,-75.3,-97.7,-70.0,-68.2,-76.9,-77.8,-73.4,-74.2,-72.9,-80.3,-77.4,-71.8,-78.7,-69.6,-70.3,-72.5,-69.3,-73.7,-70.5,-66.1,-66.4,-69.1,-75.2,-85.8],[-73.5,-78.5,-84.6,-71.0,-71.0,-74.4,-91.4,-69.3,-69.7,-88.2,-73.4,-72.7,-78.7,-70.9,-78.3,-78.3,-73.0,-70.3,-68.9,-76.2,-69.6,-70.5,-70.5,-68.4,-72.4,-65.0,-67.8,-74.8,-71.1],[-72.8,-76.3,-71.8,-71.5,-81.4,-69.6,-70.9,-71.0,-72.4,-76.0,-72.5,-70.9,-70.4,-69.2,-78.4,-78.1,-80.9,-79.0,-70.4,-73.0,-73.8,-77.1,-76.2,-71.6,-70.0,-67.2,-74.6,-79.6,-69.6],[-73.1,-75.9,-68.6,-74.8,-72.2,-69.0,-72.6,-85.4,-92.5,-76.7,-80.0,-75.0,-75.8,-70.9,-71.7,-81.3,-102.4,-76.7,-74.6,-72.7,-75.8,-74.4,-71.8,-81.0,-67.8,-67.8,-78.5,-81.8,-70.6],[-70.7,-70.3,-68.4,-73.2,-71.0,-75.6,-81.1,-77.7,-73.6,-70.8,-69.7,-74.9,-82.6,-79.3,-68.9,-74.4,-73.1,-70.8,-80.7,-91.5,-71.2,-68.0,-70.5,-73.4,-74.3,-70.6,-67.9,-69.7,-67.5],[-76.3,-72.1,-76.6,-70.9,-71.7,-79.1,-81.1,-73.6,-72.6,-71.3,-67.1,-69.1,-76.8,-70.2,-68.0,-68.5,-68.5,-67.0,-69.6,-74.8,-71.7,-71.1,-74.2,-82.2,-76.0,-72.5,-70.7,-69.2,-67.6],[-74.3,-71.9,-73.6,-73.5,-81.9,-75.2,-72.4,-69.4,-75.1,-75.1,-71.6,-64.5,-66.3,-70.0,-77.6,-75.4,-78.4,-71.7,-67.9,-73.8,-74.1,-72.9,-73.7,-71.0,-77.2,-75.7,-75.9,-75.0,-73.4],[-72.0,-75.3,-68.7,-85.7,-73.3,-71.8,-88.6,-70.0,-67.9,-69.9,-68.0,-65.9,-70.7,-74.6,-81.0,-84.5,-83.7,-84.6,-71.6,-72.1,-74.9,-68.4,-69.4,-76.2,-73.7,-73.4,-82.5,-76.1,-74.0],[-70.9,-70.7,-66.6,-66.0,-66.8,-74.8,-73.0,-72.1,-74.5,-73.8,-76.8,-72.3,-75.4,-75.9,-80.5,-77.8,-86.1,-78.2,-78.7,-74.7,-73.9,-67.3,-76.5,-78.9,-69.9,-66.7,-70.8,-73.9,-72.0],[-78.7,-71.3,-74.0,-65.8,-65.4,-76.5,-74.8,-69.4,-70.4,-73.3,-83.4,-76.8,-73.2,-85.9,-69.4,-65.7,-67.5,-72.5,-77.7,-81.3,-71.6,-67.0,-69.6,-70.5,-67.7,-67.4,-68.1,-73.4,-73.2],[-79.6,-72.4,-68.7,-66.7,-70.2,-71.4,-74.9,-65.0,-64.7,-73.6,-78.9,-75.6,-77.4,-69.7,-66.9,-62.8,-61.4,-68.6,-75.2,-67.8,-65.6,-78.0,-67.1,-88.4,-69.6,-86.8,-74.1,-74.2,-78.2],[-86.2,-72.4,-63.3,-65.0,-71.8,-80.1,-66.1,-63.2,-70.0,-69.4,-70.3,-73.7,-73.9,-68.5,-66.2,-64.6,-59.5,-66.9,-72.2,-65.2,-62.2,-64.8,-62.4,-63.1,-70.6,-78.3,-87.7,-69.4,-68.6],[-70.8,-66.3,-66.6,-63.9,-62.4,-62.3,-65.0,-68.1,-66.4,-64.5,-66.0,-80.9,-83.4,-69.6,-64.5,-56.7,-58.7,-77.0,-69.4,-63.9,-64.5,-73.5,-64.4,-58.0,-60.4,-63.8,-64.9,-66.4,-74.7],[-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.0,-0.0,-0.0,-0.0,0.0,0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0],[-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0,-6.0],[-69.7,-67.0,-64.8,-64.7,-63.1,-61.7,-63.9,-69.6,-68.3,-68.2,-65.6,-73.2,-75.0,-68.4,-70.0,-58.5,-60.3,-67.5,-70.3,-67.1,-62.3,-80.1,-63.9,-59.9,-60.8,-62.8,-63.0,-65.9,-84.3],[-89.0,-75.8,-63.4,-63.4,-77.6,-74.0,-66.7,-62.4,-63.9,-66.2,-71.0,-76.5,-77.4,-71.5,-68.8,-62.6,-58.8,-65.6,-69.7,-63.7,-61.5,-64.1,-63.4,-66.5,-77.0,-77.8,-71.0,-74.9,-71.9],[-81.6,-74.7,-68.4,-64.3,-71.8,-75.8,-79.2,-64.5,-63.0,-70.6,-77.7,-83.6,-73.0,-73.7,-73.3,-64.7,-62.9,-65.9,-73.8,-66.2,-63.6,-75.6,-68.1,-83.1,-69.9,-68.1,-73.0,-82.1,-78.8],[-75.0,-75.7,-75.4,-63.2,-64.8,-78.4,-72.1,-70.0,-70.1,-70.1,-74.4,-78.3,-71.5,-73.8,-69.1,-66.7,-70.3,-78.6,-69.3,-69.5,-71.1,-68.5,-68.5,-70.1,-69.1,-65.7,-70.1,-78.6,-75.3],[-70.0,-74.9,-68.0,-62.4,-63.8,-72.6,-71.4,-69.0,-67.9,-69.1,-75.4,-70.3,-72.5,-71.5,-71.3,-82.9,-77.0,-73.1,-67.2,-71.9,-79.0,-73.0,-73.9,-76.4,-76.9,-69.0,-70.3,-73.3,-78.0],[-71.7,-77.0,-68.6,-68.3,-68.9,-72.3,-83.0,-69.2,-66.4,-69.1,-72.0,-69.3,-77.6,-81.8,-73.2,-75.9,-82.9,-88.9,-67.9,-66.2,-73.6,-73.3,-77.7,-75.7,-85.3,-74.2,-86.0,-84.0,-77.8],[-87.4,-71.3,-74.1,-79.0,-79.7,-81.3,-77.3,-73.0,-77.2,-69.4,-76.1,-68.9,-69.6,-66.4,-65.2,-70.7,-84.0,-72.5,-67.7,-70.4,-69.1,-77.6,-73.9,-71.2,-72.9,-71.0,-73.8,-75.9,-80.8],[-69.5,-69.1,-77.2,-73.1,-79.6,-82.6,-86.3,-73.3,-66.5,-64.7,-66.8,-73.5,-78.9,-64.7,-61.6,-66.9,-75.8,-71.5,-73.0,-79.2,-70.9,-68.5,-69.4,-80.7,-73.0,-72.8,-68.8,-68.3,-70.2],[-66.1,-68.5,-70.4,-79.9,-76.4,-86.8,-75.1,-70.0,-67.2,-63.6,-67.1,-76.8,-82.4,-68.4,-63.5,-67.1,-78.5,-72.5,-77.7,-75.6,-71.4,-68.6,-66.5,-69.4,-72.6,-74.6,-76.4,-70.1,-65.5],[-69.4,-91.8,-70.9,-76.7,-76.5,-72.8,-73.3,-74.7,-80.4,-66.5,-73.4,-90.0,-79.4,-68.3,-69.4,-82.5,-71.1,-70.3,-72.5,-92.7,-76.5,-78.0,-68.0,-70.3,-69.4,-70.3,-82.6,-75.6,-69.5],[-75.5,-76.1,-71.6,-72.0,-76.4,-71.2,-79.2,-77.4,-68.0,-68.0,-74.3,-82.5,-81.0,-68.4,-72.1,-82.2,-74.0,-78.2,-75.2,-75.1,-71.6,-75.2,-71.5,-71.6,-70.9,-68.1,-72.4,-77.3,-72.6],[-77.3,-87.3,-76.5,-68.6,-68.8,-75.0,-79.4,-69.9,-67.2,-74.9,-78.6,-74.7,-71.1,-67.8,-74.5,-75.7,-74.3,-80.3,-81.1,-83.5,-69.8,-67.3,-65.4,-65.8,-81.2,-68.2,-69.3,-78.1,-72.5],[-70.7,-77.1,-82.4,-68.4,-69.9,-99.4,-78.9,-66.9,-67.6,-85.7,-77.9,-75.9,-70.9,-68.0,-75.5,-73.3,-70.8,-82.5,-77.1,-77.6,-75.9,-69.2,-66.4,-66.9,-68.9,-69.7,-72.3,-81.2,-75.8],[-70.8,-72.6,-75.4,-70.2,-70.7,-77.9,-76.1,-66.8,-67.2,-72.2,-75.7,-79.7,-74.8,-70.3,-75.7,-72.3,-68.2,-72.7,-75.4,-80.1,-84.1,-78.2,-77.2,-77.5,-74.3,-79.4,-72.9,-77.1,-80.3],[-76.0,-75.5,-85.9,-74.3,-80.7,-77.8,-75.9,-68.1,-74.9,-73.8,-77.3,-73.5,-73.9,-74.4,-68.2,-70.1,-71.7,-73.5,-76.8,-72.1,-77.2,-87.8,-73.2,-75.0,-79.7,-70.6,-78.4,-79.1,-83.9],[-73.8,-87.4,-80.7,-73.6,-72.9,-73.7,-74.4,-73.9,-72.3,-72.2,-73.0,-70.8,-71.9,-71.0,-67.1,-72.0,-76.9,-74.6,-74.6,-71.5,-74.0,-76.8,-69.8,-67.2,-66.8,-68.1,-73.9,-78.3,-81.2],[-73.4,-77.2,-81.2,-70.9,-69.2,-73.4,-109.8,-81.0,-75.9,-72.7,-85.4,-71.6,-81.8,-79.7,-71.2,-71.4,-78.5,-90.5,-85.3,-76.2,-72.6,-76.5,-74.3,-69.1,-66.4,-71.6,-82.5,-77.9,-88.2],[-82.9,-76.0,-73.2,-72.2,-75.6,-78.8,-81.5,-78.3,-71.3,-74.3,-76.9,-68.9,-70.1,-74.7,-73.5,-91.6,-80.2,-88.3,-81.8,-71.7,-68.6,-73.6,-77.5,-72.0,-76.1,-76.6,-76.4,-78.9,-80.9],[-83.6,-77.5,-79.9,-81.2,-82.5,-88.2,-94.2,-81.7,-74.0,-69.1,-69.3,-70.5,-71.8,-69.7,-73.4,-85.2,-78.4,-81.5,-80.0,-69.5,-68.4,-75.6,-72.2,-71.6,-79.9,-89.5,-75.3,-75.3,-77.2],[-71.7,-74.0,-86.0,-82.9,-83.3,-89.1,-92.8,-85.6,-78.3,-70.1,-71.1,-87.7,-81.2,-71.0,-72.3,-80.3,-77.1,-76.3,-73.5,-72.0,-77.5,-71.5,-73.3,-72.3,-81.3,-76.6,-74.6,-76.9,-75.9],[-73.7,-76.1,-78.4,-76.0,-75.7,-78.3,-80.0,-79.8,-76.0,-81.0,-75.9,-73.6,-72.1,-71.5,-75.1,-84.5,-79.4,-84.3,-70.7,-76.6,-79.1,-73.4,-78.8,-71.5,-74.1,-73.1,-81.6,-86.5,-75.0],[-85.4,-97.2,-79.9,-74.6,-75.4,-74.6,-76.9,-84.1,-83.3,-81.7,-81.6,-76.5,-76.3,-77.8,-81.6,-84.2,-76.3,-73.2,-72.1,-74.2,-74.8,-74.7,-76.2,-70.3,-70.9,-76.0,-77.7,-74.7,-75.3],[-78.5,-79.1,-85.1,-77.9,-79.7,-76.0,-71.0,-72.6,-74.0,-72.6,-75.0,-74.9,-73.7,-75.7,-76.4,-78.1,-75.9,-75.2,-86.0,-75.2,-73.0,-74.8,-80.1,-75.9,-74.3,-83.1,-72.3,-72.5,-82.3],[-86.2,-79.5,-74.6,-79.0,-77.9,-72.4,-71.9,-71.2,-69.9,-67.9,-73.9,-74.9,-75.3,-78.8,-81.4,-79.4,-91.4,-77.2,-76.7,-81.7,-77.8,-73.6,-77.1,-76.6,-76.4,-83.6,-74.2,-71.6,-82.1],[-91.2,-79.2,-77.1,-74.8,-72.9,-76.3,-79.9,-90.2,-77.5,-70.6,-68.1,-72.2,-76.9,-77.5,-77.7,-79.8,-75.7,-77.2,-84.2,-75.9,-76.9,-88.2,-74.8,-77.8,-84.7,-82.6,-80.8,-73.7,-70.3],[-77.3,-76.3,-79.6,-74.2,-98.7,-72.4,-71.3,-75.5,-89.2,-76.4,-68.8,-75.1,-79.5,-74.5,-78.4,-92.4,-77.0,-75.8,-77.7,-83.4,-76.1,-75.5,-87.0,-77.3,-78.9,-80.1,-85.4,-87.5,-73.7],[-78.7,-76.5,-70.9,-72.3,-75.0,-71.2,-70.9,-71.5,-78.7,-75.9,-74.6,-72.1,-99.5,-74.5,-80.3,-81.6,-75.9,-85.7,-74.3,-74.1,-75.7,-75.0,-74.9,-73.8,-73.9,-83.6,-79.8,-81.8,-82.1],[-71.7,-77.6,-74.2,-70.6,-77.7,-73.2,-102.0,-72.7,-70.2,-76.6,-78.8,-72.8,-72.3,-72.3,-75.4,-80.9,-78.2,-73.9,-70.9,-70.6,-76.9,-76.0,-77.5,-78.9,-74.2,-74.5,-72.8,-76.9,-77.0],[-76.7,-77.5,-73.0,-69.5,-69.8,-74.9,-86.1,-77.0,-71.0,-74.5,-91.1,-76.0,-73.9,-77.1,-77.7,-94.0,-104.0,-74.1,-72.8,-81.8,-72.5,-72.5,-77.6,-78.1,-72.4,-70.1,-73.2,-74.7,-72.3],[-71.2,-71.3,-88.5,-69.5,-80.6,-73.0,-78.6,-78.2,-72.6,-86.6,-78.3,-83.6,-74.3,-71.9,-73.1,-78.0,-74.6,-72.3,-88.4,-73.3,-70.5,-91.0,-69.1,-68.7,-76.8,-71.8,-79.5,-76.5,-74.0]]}},"mean":{"f":[-1504.0,-1472.0,-1440.0,-1408.0,-1376.0,-1344.0,-1312.0,-1280.0,-1248.0,-1216.0,-1184.0,-1152.0,-1120.0,-1088.0,-1056.0,-1024.0,-992.0,-960.0,-928.0,-896.0,-864.0,-832.0,-800.0,-768.0,-736.0,-704.0,-672.0,-640.0,-608.0,-576.0,-544.0,-512.0,-480.0,-448.0,-416.0,-384.0,-352.0,-320.0,-288.0,-256.0,-224.0,-192.0,-160.0,-128.0,-96.0,-64.0,-32.0,0.0,32.0,64.0,96.0,128.0,160.0,192.0,224.0,256.0,288.0,320.0,352.0,384.0,416.0,448.0,480.0,512.0,544.0,576.0,608.0,640.0,672.0,704.0,736.0,768.0,800.0,832.0,864.0,896.0,928.0,960.0,992.0,1024.0,1056.0,1088.0,1120.0,1152.0,1184.0,1216.0,1248.0,1280.0,1312.0,1344.0,1376.0,1408.0,1440.0,1472.0,1504.0],"4_drone":[-74.4,-75.7,-76.11,-74.95,-72.92,-73.11,-74.02,-72.07,-70.64,-70.21,-72.03,-71.79,-69.18,-66.94,-67.47,-68.5,-68.33,-67.86,-68.63,-70.65,-69.86,-67.83,-67.25,-69.87,-69.7,-61.15,-59.83,-65.01,-70.75,-63.09,-59.32,-62.69,-70.25,-62.15,-54.33,-55.55,-62.53,-61.2,-49.72,-49.82,-60.65,-66.9,-51.93,-49.34,-54.69,-53.73,-6.02,-0.0,-6.02,-53.8,-53.74,-48.38,-51.69,-67.19,-59.6,-49.99,-50.56,-62.42,-60.48,-53.68,-53.79,-62.6,-67.47,-60.64,-58.9,-62.94,-71.6,-67.25,-62.98,-64.21,-70.33,-66.97,-65.52,-66.73,-69.85,-71.35,-69.86,-69.67,-70.84,-69.48,-69.93,-69.57,-72.13,-74.48,-74.42,-72.9,-73.65,-73.83,-75.62,-75.24,-75.61,-77.52,-77.87,-77.39,-75.87],"4_ref":[-75.93,-75.82,-75.77,-75.77,-75.67,-75.57,-75.45,-75.3,-75.17,-75.05,-74.91,-74.54,-74.16,-73.47,-72.5,-72.23,-72.51,-73.35,-74.02,-74.28,-74.38,-74.37,-74.47,-74.53,-74.45,-74.31,-74.35,-74.34,-74.2,-74.13,-74.05,-73.78,-73.62,-73.49,-73.26,-73.05,-72.81,-72.42,-72.03,-71.59,-71.12,-70.42,-69.74,-68.8,-67.54,-65.53,-6.02,-0.0,-6.02,-65.54,-67.56,-68.84,-69.79,-70.47,-71.09,-71.59,-72.0,-72.47,-72.87,-73.15,-73.4,-73.75,-73.94,-74.05,-74.26,-74.37,-74.51,-74.68,-74.77,-74.87,-75.03,-75.12,-75.16,-75.28,-75.35,-75.47,-75.58,-75.61,-73.88,-70.9,-74.0,-75.89,-75.9,-75.91,-76.05,-76.1,-75.98,-76.05,-76.23,-76.19,-76.21,-76.21,-76.2,-76.25,-76.38],"4_ctrl":[-72.13,-74.32,-75.57,-75.29,-75.48,-74.62,-71.41,-72.18,-74.23,-72.67,-72.41,-73.21,-72.48,-71.18,-69.59,-68.94,-69.49,-71.43,-72.51,-72.84,-73.74,-71.81,-68.63,-71.7,-70.75,-65.71,-68.68,-72.54,-71.69,-70.51,-70.53,-64.1,-65.17,-69.53,-68.44,-68.85,-67.88,-60.76,-59.68,-65.81,-61.3,-58.8,-64.09,-63.81,-60.95,-63.07,-6.02,-0.0,-6.02,-63.09,-60.93,-63.87,-64.23,-58.81,-61.32,-65.81,-59.74,-60.85,-68.11,-69.25,-68.69,-69.92,-65.25,-64.12,-70.85,-70.89,-72.25,-73.31,-68.97,-65.89,-71.49,-72.73,-69.21,-73.36,-76.98,-76.11,-77.18,-77.96,-71.45,-66.33,-71.53,-77.15,-77.31,-77.49,-74.7,-74.71,-76.92,-73.49,-72.42,-76.5,-77.44,-77.13,-77.23,-75.31,-72.64],"10_drone":[-76.99,-76.93,-76.8,-76.65,-76.28,-75.99,-75.85,-75.35,-75.08,-74.64,-74.28,-73.71,-72.69,-71.06,-69.49,-69.05,-69.66,-71.22,-72.28,-73.27,-73.62,-73.94,-73.95,-74.56,-74.91,-72.18,-70.91,-73.53,-74.96,-73.2,-70.96,-72.68,-74.77,-72.71,-67.04,-68.12,-71.96,-71.78,-63.03,-62.7,-70.44,-71.34,-64.04,-61.52,-64.42,-62.63,-6.02,-0.0,-6.02,-62.56,-64.19,-60.89,-63.6,-71.44,-70.5,-63.38,-64.28,-72.62,-71.69,-65.74,-65.28,-72.89,-75.4,-72.4,-70.38,-73.59,-76.15,-75.09,-73.48,-74.84,-76.91,-76.16,-74.51,-75.56,-76.87,-77.44,-76.64,-76.97,-74.86,-71.07,-74.55,-77.07,-78.15,-78.35,-78.21,-77.96,-78.4,-78.31,-78.58,-78.46,-78.75,-79.19,-79.25,-79.17,-78.97],"10_ref":[-76.02,-75.91,-75.84,-75.76,-75.7,-75.6,-75.47,-75.37,-75.31,-75.16,-74.91,-74.57,-74.19,-73.54,-72.57,-72.29,-72.54,-73.48,-73.97,-74.28,-74.47,-74.65,-74.61,-74.57,-74.52,-74.51,-74.42,-74.2,-74.22,-74.24,-74.07,-73.87,-73.75,-73.55,-73.38,-73.08,-72.81,-72.53,-72.12,-71.71,-71.16,-70.57,-69.94,-69.01,-67.77,-65.84,-6.02,0.0,-6.02,-65.8,-67.75,-69.05,-70.01,-70.65,-71.2,-71.68,-72.15,-72.6,-72.9,-73.19,-73.5,-73.7,-73.88,-74.07,-74.28,-74.45,-74.63,-74.69,-74.83,-74.96,-74.99,-75.16,-75.32,-75.43,-75.53,-75.57,-75.57,-75.63,-73.51,-70.07,-73.58,-75.97,-75.95,-76.01,-76.0,-76.09,-76.14,-76.16,-76.25,-76.3,-76.38,-76.46,-76.4,-76.37,-76.45],"10_ctrl":[-76.52,-76.3,-76.13,-75.96,-75.79,-75.53,-75.3,-75.07,-74.71,-74.39,-73.82,-73.16,-72.4,-71.08,-69.28,-68.73,-69.26,-70.93,-72.24,-72.99,-73.47,-73.75,-73.96,-74.12,-74.25,-74.41,-74.48,-74.44,-74.37,-74.31,-74.25,-74.04,-73.81,-73.72,-73.59,-73.29,-73.1,-72.72,-72.22,-71.79,-71.23,-70.46,-69.66,-68.67,-67.28,-65.23,-6.02,-0.0,-6.02,-65.31,-67.32,-68.71,-69.72,-70.54,-71.3,-71.9,-72.46,-72.99,-73.38,-73.69,-74.07,-74.31,-74.6,-74.91,-75.09,-75.22,-75.43,-75.58,-75.76,-75.95,-76.17,-76.28,-76.35,-76.51,-76.65,-76.77,-76.85,-77.03,-74.82,-71.41,-74.96,-77.37,-77.46,-77.51,-77.57,-77.79,-77.83,-77.83,-77.91,-78.0,-77.96,-78.04,-78.28,-78.35,-78.32],"16_drone":[-76.89,-76.8,-76.6,-76.36,-76.21,-76.0,-75.73,-75.39,-75.1,-74.73,-74.19,-73.55,-72.64,-71.29,-69.6,-68.99,-69.6,-71.29,-72.47,-73.3,-73.76,-74.04,-74.29,-74.54,-74.61,-74.26,-74.26,-74.78,-74.86,-74.48,-74.0,-74.42,-74.46,-73.68,-71.93,-72.65,-73.54,-72.88,-68.97,-68.81,-71.55,-71.23,-68.91,-67.25,-67.78,-65.85,-6.02,-0.0,-6.02,-65.95,-67.55,-66.36,-68.66,-71.34,-71.65,-69.34,-70.04,-73.35,-73.44,-70.92,-71.27,-74.44,-74.95,-74.2,-74.24,-75.45,-76.04,-76.17,-75.9,-76.14,-76.6,-76.69,-76.67,-76.8,-77.15,-77.34,-77.45,-77.53,-74.56,-70.54,-74.55,-77.74,-77.95,-78.11,-78.09,-78.14,-78.27,-78.36,-78.5,-78.54,-78.56,-78.67,-78.74,-78.87,-78.89],"16_ref":[-78.78,-78.66,-78.64,-78.49,-78.31,-78.16,-77.97,-77.75,-77.45,-77.2,-76.87,-76.45,-75.93,-75.01,-73.71,-73.29,-73.62,-74.83,-75.59,-76.01,-76.29,-76.38,-76.43,-76.44,-76.37,-76.32,-76.25,-76.17,-76.05,-75.88,-75.67,-75.43,-75.16,-74.93,-74.77,-74.43,-74.03,-73.57,-73.11,-72.64,-71.97,-71.28,-70.44,-69.41,-68.12,-66.09,-6.02,-0.0,-6.02,-66.11,-68.15,-69.44,-70.48,-71.33,-72.0,-72.66,-73.17,-73.64,-74.15,-74.55,-74.91,-75.14,-75.4,-75.68,-76.05,-76.29,-76.5,-76.69,-76.9,-77.08,-77.25,-77.46,-77.55,-77.68,-77.87,-78.03,-78.14,-78.19,-74.77,-70.54,-74.93,-78.62,-78.7,-78.78,-78.86,-78.99,-79.06,-79.16,-79.22,-79.3,-79.38,-79.51,-79.59,-79.67,-79.73],"16_ctrl":[-76.67,-76.49,-76.23,-76.06,-75.83,-75.62,-75.41,-75.11,-74.77,-74.48,-74.0,-73.3,-72.49,-71.2,-69.37,-68.66,-69.34,-71.06,-72.25,-72.96,-73.47,-73.82,-74.07,-74.35,-74.44,-74.43,-74.5,-74.51,-74.43,-74.44,-74.49,-74.3,-74.08,-73.95,-73.8,-73.63,-73.26,-72.87,-72.42,-71.96,-71.42,-70.71,-70.02,-69.05,-67.62,-65.59,-6.02,0.0,-6.02,-65.42,-67.63,-69.1,-70.08,-70.8,-71.52,-72.11,-72.63,-73.12,-73.58,-73.97,-74.22,-74.48,-74.75,-75.04,-75.3,-75.46,-75.65,-75.86,-76.0,-76.13,-76.29,-76.39,-76.53,-76.72,-76.8,-76.92,-77.05,-77.1,-76.74,-75.91,-77.11,-77.58,-77.62,-77.68,-77.83,-77.96,-77.91,-77.97,-78.1,-78.18,-78.23,-78.3,-78.35,-78.49,-78.52]},"box":{"4_drone":{"n":500,"q":[5.4e-05,6.821e-05,7.958e-05,9.038e-05,0.0001083],"pts":[6.2e-05,6.99e-05,8.66e-05,9.74e-05,9.28e-05,0.000112,4.88e-05,5.6e-05,9.1e-05,7.62e-05,6.73e-05,9.59e-05,7.58e-05,7.07e-05,6.89e-05,8.35e-05,7.77e-05,7.13e-05,8.29e-05,8e-05,6.62e-05,7.82e-05,8.78e-05,9.15e-05,8.52e-05,9.09e-05,9.29e-05,8.48e-05,7.24e-05,0.000104,5.31e-05,5.24e-05,6.24e-05,5.89e-05,9.54e-05,4.83e-05,9.32e-05,8.76e-05,0.000109,7.92e-05,5.66e-05,6.13e-05,8.88e-05,8.85e-05,0.000115,7.68e-05,8.01e-05,6.92e-05,7.37e-05,6.22e-05,5.24e-05,8.3e-05,7.21e-05,5.71e-05,7.95e-05,6.6e-05,9.27e-05,6.8e-05,9.04e-05,7.28e-05,6.61e-05,5.77e-05,8.81e-05,9.45e-05,6.49e-05,0.000108,0.000113,5.84e-05,5.61e-05,9.34e-05,7.57e-05,8.01e-05,7.76e-05,7.4e-05,6.02e-05,0.000106,0.000119,8.76e-05,8.66e-05,6.42e-05,6.82e-05,5.4e-05,8.84e-05,2.59e-05,0.000113,8.52e-05,7.74e-05,7.79e-05,8.75e-05,7.67e-05]},"4_ref":{"n":500,"q":[1.888e-06,1.991e-06,2.097e-06,2.202e-06,2.357e-06],"pts":[2.05e-06,2.16e-06,2.17e-06,2.2e-06,2.07e-06,2.17e-06,1.98e-06,2.04e-06,1.96e-06,2.18e-06,1.9e-06,1.99e-06,2.02e-06,2.17e-06,2.14e-06,1.95e-06,1.95e-06,2.23e-06,1.97e-06,2.11e-06,2.07e-06,2e-06,2.34e-06,1.93e-06,1.97e-06,2.08e-06,2.15e-06,2.01e-06,1.88e-06,2.19e-06,1.97e-06,2.16e-06,1.98e-06,2.3e-06,2.13e-06,2.04e-06,2.33e-06,2.25e-06,2.26e-06,2.35e-06,2.12e-06,2.06e-06,2.32e-06,2.13e-06,1.98e-06,2.05e-06,1.93e-06,2.09e-06,2.09e-06,2e-06,2.37e-06,1.88e-06,2.17e-06,2.08e-06,2.2e-06,1.97e-06,2.4e-06,2.15e-06,1.93e-06,2.04e-06,2.01e-06,2.1e-06,2.06e-06,2.07e-06,1.87e-06,2.24e-06,2.18e-06,1.9e-06,2.18e-06,2.37e-06,2.12e-06,2.08e-06,2.09e-06,1.98e-06,2.39e-06,2.06e-06,2e-06,2.15e-06,2.1e-06,2.06e-06,1.94e-06,1.93e-06,1.85e-06,2.21e-06,2.05e-06,2.13e-06,2.17e-06,2.1e-06,2.22e-06,2.1e-06]},"4_ctrl":{"n":500,"q":[7.15e-06,9.486e-06,1.124e-05,1.274e-05,1.465e-05],"pts":[1.27e-05,9.86e-06,1.06e-05,9.47e-06,9.04e-06,8.85e-06,1.3e-05,1.02e-05,7.81e-06,1.23e-05,1.45e-05,8.37e-06,1.36e-05,8.73e-06,1.31e-05,1.43e-05,1.15e-05,8.93e-06,1.05e-05,8.39e-06,1.26e-05,1.27e-05,1.12e-05,1.13e-05,1.36e-05,9.32e-06,1.23e-05,1.19e-05,1.28e-05,1.14e-05,1.36e-05,1.23e-05,1.11e-05,8.13e-06,9.82e-06,1.16e-05,9.5e-06,9.31e-06,9.52e-06,9.31e-06,1e-05,1.29e-05,1.42e-05,1.04e-05,1.09e-05,1.14e-05,9.61e-06,1.07e-05,9.84e-06,1.21e-05,1.26e-05,9.08e-06,1.02e-05,1.29e-05,1.13e-05,1.18e-05,9.79e-06,1.21e-05,5.06e-06,1.23e-05,1.34e-05,1.08e-05,1.07e-05,1.27e-05,9.53e-06,1.19e-05,1.48e-05,1.32e-05,1.21e-05,9.78e-06,9.49e-06,5.63e-06,1.26e-05,1.03e-05,1.31e-05,9.08e-06,1.24e-05,1.18e-05,1.19e-05,1.19e-05,1.03e-05,1.5e-05,1.15e-05,9.49e-06,1.66e-05,1.53e-05,1.01e-05,1.42e-05,1.2e-05,1.11e-05]},"10_drone":{"n":500,"q":[4.09e-06,4.689e-06,5.299e-06,6e-06,6.776e-06],"pts":[5.5e-06,6.1e-06,5.8e-06,5.05e-06,4.2e-06,4.78e-06,4.83e-06,6.28e-06,4.1e-06,5.25e-06,4.09e-06,4.49e-06,4.7e-06,5.5e-06,4.55e-06,6.25e-06,4.49e-06,5.72e-06,4.25e-06,4.32e-06,4.64e-06,6.72e-06,5.81e-06,5.15e-06,4.52e-06,6.08e-06,4.49e-06,6.06e-06,6.13e-06,5.2e-06,4.1e-06,4.99e-06,6.74e-06,5.14e-06,5.6e-06,4.79e-06,5.34e-06,5.86e-06,5.08e-06,6.39e-06,5.6e-06,6.28e-06,5.44e-06,5e-06,4.5e-06,5.65e-06,3.79e-06,4.49e-06,4.86e-06,4.65e-06,6.63e-06,5.3e-06,3.97e-06,5.88e-06,6.25e-06,5.97e-06,4.94e-06,6.34e-06,4.75e-06,5.27e-06,6.32e-06,5.58e-06,6.06e-06,5.19e-06,4.95e-06,6.41e-06,4.37e-06,5.08e-06,4.88e-06,3.33e-06,5.22e-06,4.06e-06,5.24e-06,6.89e-06,6.22e-06,5.12e-06,5.8e-06,5.41e-06,4.76e-06,6.01e-06,5.95e-06,4.33e-06,6.74e-06,6.5e-06,6e-06,4.62e-06,5.1e-06,6.47e-06,4.52e-06,4.52e-06]},"10_ref":{"n":500,"q":[1.843e-06,1.95e-06,2.045e-06,2.14e-06,2.302e-06],"pts":[2.01e-06,2.11e-06,2.05e-06,2.11e-06,2.05e-06,1.95e-06,2.06e-06,1.92e-06,2.16e-06,1.79e-06,2.06e-06,2.16e-06,2.07e-06,2.28e-06,2.27e-06,2.14e-06,2.35e-06,2.3e-06,2.07e-06,2.38e-06,1.82e-06,2.16e-06,2.13e-06,2e-06,1.9e-06,1.87e-06,2.05e-06,2e-06,2.18e-06,2.03e-06,2.11e-06,1.97e-06,2.15e-06,2.34e-06,1.98e-06,2.08e-06,1.87e-06,1.97e-06,1.92e-06,2.17e-06,2.38e-06,2e-06,2.02e-06,2.01e-06,2.21e-06,2.06e-06,1.95e-06,1.93e-06,1.94e-06,2.02e-06,1.91e-06,1.9e-06,2.27e-06,2.04e-06,1.89e-06,2.08e-06,2.07e-06,1.96e-06,2.03e-06,1.91e-06,1.88e-06,1.98e-06,1.94e-06,2.04e-06,1.99e-06,2.11e-06,2.02e-06,2.09e-06,2.08e-06,1.93e-06,2.23e-06,1.98e-06,2.04e-06,2.59e-06,2.18e-06,2.11e-06,1.95e-06,2.15e-06,2.2e-06,2.06e-06,1.85e-06,2.06e-06,1.94e-06,2e-06,2.23e-06,1.91e-06,2.06e-06,2.19e-06,2.05e-06,1.93e-06]},"10_ctrl":{"n":500,"q":[1.837e-06,1.974e-06,2.079e-06,2.202e-06,2.399e-06],"pts":[1.97e-06,2.11e-06,2.09e-06,2.03e-06,1.94e-06,2.01e-06,2.05e-06,2.34e-06,1.84e-06,1.6e-06,2.52e-06,2.37e-06,2.3e-06,1.84e-06,2.18e-06,2.23e-06,2.43e-06,1.96e-06,2.33e-06,2.26e-06,1.98e-06,1.99e-06,2.38e-06,2.11e-06,2.42e-06,2e-06,2.11e-06,1.95e-06,1.98e-06,2.37e-06,2.14e-06,1.67e-06,1.94e-06,2.47e-06,1.93e-06,2.07e-06,1.97e-06,2.08e-06,2.04e-06,2.16e-06,1.79e-06,1.96e-06,1.95e-06,1.87e-06,1.93e-06,1.94e-06,1.88e-06,1.95e-06,1.99e-06,1.99e-06,2e-06,2.18e-06,1.86e-06,2.14e-06,2.2e-06,1.72e-06,2.28e-06,2.06e-06,2.05e-06,2.07e-06,2.15e-06,2.03e-06,2.02e-06,2.12e-06,2.13e-06,1.95e-06,1.97e-06,1.99e-06,2.34e-06,2.03e-06,1.84e-06,2.22e-06,2.15e-06,1.77e-06,1.82e-06,2.17e-06,1.92e-06,2.18e-06,1.92e-06,1.95e-06,1.94e-06,2.1e-06,2.24e-06,2.4e-06,2.25e-06,1.94e-06,1.97e-06,2.06e-06,2.4e-06,2e-06]},"16_drone":{"n":500,"q":[2.024e-06,2.211e-06,2.346e-06,2.485e-06,2.679e-06],"pts":[2.49e-06,2.87e-06,2.54e-06,2.12e-06,2.12e-06,2.02e-06,2.49e-06,2.13e-06,2.59e-06,2.34e-06,2.06e-06,2.3e-06,2.24e-06,2.43e-06,2.38e-06,2.05e-06,2.38e-06,2.63e-06,2.55e-06,2.45e-06,2.27e-06,2.43e-06,2.59e-06,2.42e-06,2.56e-06,2.5e-06,2.45e-06,2.48e-06,2.48e-06,2.48e-06,2.58e-06,2.3e-06,2.21e-06,2.07e-06,2.05e-06,2.5e-06,2.67e-06,2.1e-06,2.57e-06,2.43e-06,2.6e-06,2.83e-06,2.34e-06,1.86e-06,2.35e-06,2.25e-06,2.49e-06,2.33e-06,2.52e-06,2.35e-06,2.6e-06,2.38e-06,2.28e-06,2.25e-06,2.43e-06,2.28e-06,2.41e-06,2.42e-06,2.01e-06,2.49e-06,2.4e-06,2.35e-06,2.42e-06,2.18e-06,2.74e-06,2.34e-06,2.59e-06,1.85e-06,2.36e-06,2.3e-06,2.03e-06,2.55e-06,2.28e-06,1.96e-06,2.56e-06,2.55e-06,2.1e-06,2.32e-06,2.31e-06,2e-06,2.27e-06,2.3e-06,2.36e-06,2.45e-06,2.26e-06,2.24e-06,2.2e-06,2.22e-06,2.14e-06,2.59e-06]},"16_ref":{"n":500,"q":[1.37e-06,1.489e-06,1.579e-06,1.658e-06,1.788e-06],"pts":[1.49e-06,1.27e-06,1.54e-06,1.55e-06,1.84e-06,1.42e-06,1.79e-06,1.76e-06,1.27e-06,1.89e-06,1.55e-06,1.52e-06,1.33e-06,1.64e-06,1.51e-06,1.48e-06,1.51e-06,1.66e-06,1.52e-06,1.7e-06,1.49e-06,1.61e-06,1.32e-06,1.6e-06,1.92e-06,1.62e-06,1.46e-06,1.63e-06,1.47e-06,1.44e-06,1.65e-06,1.67e-06,1.6e-06,1.58e-06,1.42e-06,1.48e-06,1.6e-06,1.77e-06,1.41e-06,1.51e-06,1.58e-06,1.55e-06,1.53e-06,1.58e-06,1.61e-06,1.59e-06,1.65e-06,1.67e-06,1.58e-06,1.59e-06,1.57e-06,1.61e-06,1.4e-06,1.52e-06,1.6e-06,1.62e-06,1.64e-06,1.57e-06,1.63e-06,1.61e-06,1.44e-06,1.36e-06,1.46e-06,1.63e-06,1.51e-06,1.67e-06,1.72e-06,1.47e-06,1.34e-06,1.65e-06,1.67e-06,1.41e-06,1.51e-06,1.45e-06,1.58e-06,1.61e-06,1.52e-06,1.6e-06,1.59e-06,1.65e-06,1.7e-06,1.51e-06,1.53e-06,1.57e-06,1.44e-06,1.62e-06,1.63e-06,1.55e-06,1.58e-06,1.83e-06]},"16_ctrl":{"n":500,"q":[1.752e-06,1.883e-06,1.977e-06,2.079e-06,2.243e-06],"pts":[2.15e-06,2.01e-06,2.07e-06,1.97e-06,2.03e-06,1.85e-06,1.89e-06,2.07e-06,2.07e-06,2.64e-06,2.08e-06,1.87e-06,1.96e-06,1.95e-06,2.09e-06,1.84e-06,1.96e-06,1.9e-06,1.77e-06,1.95e-06,2.14e-06,2.36e-06,2.13e-06,1.95e-06,2.01e-06,1.7e-06,1.86e-06,1.8e-06,1.97e-06,1.94e-06,1.82e-06,1.94e-06,1.86e-06,1.89e-06,2.29e-06,1.86e-06,2.07e-06,2.31e-06,1.97e-06,2e-06,1.87e-06,1.89e-06,2.11e-06,1.94e-06,2.08e-06,2.44e-06,1.77e-06,1.99e-06,2.22e-06,1.8e-06,2.07e-06,1.87e-06,2.14e-06,1.93e-06,2.34e-06,2.26e-06,1.94e-06,2.01e-06,1.92e-06,2.09e-06,1.84e-06,1.78e-06,2.03e-06,2.12e-06,2.04e-06,1.9e-06,1.88e-06,2.02e-06,2.07e-06,2.23e-06,1.81e-06,2.19e-06,2.08e-06,2.26e-06,2.08e-06,2e-06,1.88e-06,1.77e-06,1.76e-06,1.83e-06,1.8e-06,2.04e-06,2.13e-06,2.12e-06,2.01e-06,2.21e-06,1.79e-06,1.99e-06,1.87e-06,2.02e-06]}},"fine":{"drone":[-72.8,-78.5,-88.7,-88.8,-89.0,-87.5,-86.1,-88.3,-88.3,-88.0,-87.4,-86.7,-86.4,-86.9,-87.6,-87.6,-87.6,-76.2,-72.3,-79.8,-88.2,-88.2,-88.1,-83.9,-82.4,-87.2,-87.7,-87.7,-87.9,-87.4,-87.1,-87.7,-87.9,-88.0,-87.6,-86.5,-85.9,-87.1,-87.5,-87.4,-87.3,-84.3,-83.6,-86.2,-85.0,-83.7,-84.2,-84.2,-84.4,-85.6,-85.7,-85.8,-84.5,-74.4,-73.7,-83.1,-85.8,-85.7,-85.2,-84.3,-84.2,-84.5,-84.7,-84.7,-84.5,-84.7,-84.5,-84.3,-84.0,-83.7,-80.8,-71.3,-72.1,-82.0,-83.0,-83.0,-80.8,-75.0,-76.7,-80.5,-80.8,-81.5,-82.2,-81.9,-81.5,-81.3,-81.1,-80.9,-80.3,-77.9,-78.4,-79.3,-79.0,-78.4,-75.3,-70.3,-73.5,-77.5,-77.0,-76.4,-75.8,-75.2,-74.6,-73.9,-73.1,-71.9,-70.6,-68.2,-67.8,-66.0,-63.9,-58.5,-46.6,-41.4,-46.8,-58.8,-64.5,-66.7,-69.2,-70.7,-72.3,-73.4,-74.7,-75.6,-72.5,-68.4,-73.4,-79.1,-79.9,-80.5,-74.3,-70.7,-76.9,-81.8,-82.5,-82.7,-83.0,-83.5,-84.0,-83.9,-84.3,-84.5,-78.7,-75.3,-81.1,-83.9,-81.7,-80.0,-77.0,-75.7,-83.5,-86.7,-86.8,-86.8,-85.8,-85.6,-86.8,-87.1,-87.0,-86.6,-79.5,-77.6,-84.8,-87.2,-87.0,-86.6,-85.6,-85.7,-87.2,-87.4,-87.1,-86.8,-85.6,-85.6,-86.5,-86.3,-86.0,-82.8,-71.0,-70.3,-79.8,-81.9,-83.4,-85.1,-83.5,-84.0,-86.5,-86.7,-86.2,-86.2,-86.6,-86.3,-86.4,-86.4,-86.6,-82.3,-71.7,-72.6,-84.4,-86.2,-86.2,-85.7,-81.8,-83.2,-85.9,-85.7,-85.3,-85.3,-84.1,-84.1,-84.5,-84.0,-83.7,-82.9,-80.3,-81.3,-82.8,-83.3,-84.1,-84.4,-83.5,-84.0,-84.9,-85.5,-85.4,-84.9,-83.1,-84.3,-85.5,-85.4,-85.3,-76.0,-68.5,-72.6,-85.1,-84.8,-84.1,-83.9,-83.1,-83.1,-83.1,-82.6,-82.3,-81.7,-81.1,-80.1,-79.8,-79.9,-79.7,-73.1,-68.0,-73.4,-80.4,-80.5,-80.6,-80.4,-80.4,-81.7,-82.5,-83.4,-83.3,-82.8,-82.3,-83.3,-84.0,-83.6,-82.8,-77.9,-74.9,-79.5,-80.8,-79.3,-78.6,-77.9,-76.8,-76.2,-76.0,-75.5,-74.6,-73.5,-72.7,-72.7,-72.4,-72.6,-72.6,-69.1,-67.6,-72.2,-73.9,-74.4,-75.5,-76.1,-76.9,-77.7,-77.8,-78.2,-79.4,-79.8,-79.7,-80.1,-80.9,-79.9,-78.1,-67.9,-67.1,-75.2,-75.6,-74.0,-73.5,-72.2,-71.6,-71.0,-70.4,-69.8,-68.9,-67.9,-67.6,-67.2,-67.7,-67.8,-68.0,-67.6,-68.0,-69.8,-70.8,-71.5,-72.4,-73.0,-73.7,-75.2,-76.6,-76.6,-76.4,-73.7,-75.0,-77.9,-78.5,-78.1,-75.7,-70.1,-71.2,-73.5,-72.1,-71.1,-70.1,-69.0,-68.2,-67.7,-67.3,-66.2,-65.3,-64.3,-65.0,-65.7,-66.0,-66.9,-66.3,-63.4,-66.4,-69.8,-70.4,-70.8,-71.8,-72.9,-73.2,-74.1,-74.5,-75.4,-78.0,-81.3,-78.5,-76.3,-75.8,-76.2,-72.5,-67.9,-72.3,-74.8,-73.7,-73.1,-72.0,-71.0,-70.4,-69.9,-68.9,-68.2,-67.5,-66.6,-68.4,-68.9,-69.5,-70.0,-69.3,-68.4,-71.0,-71.9,-72.4,-72.3,-72.3,-72.3,-72.6,-73.9,-74.8,-75.3,-73.7,-72.7,-76.7,-78.3,-78.3,-76.7,-65.8,-63.4,-69.5,-69.1,-67.1,-66.0,-64.9,-64.2,-63.3,-62.5,-62.2,-62.6,-63.3,-64.1,-65.5,-66.2,-67.0,-67.8,-64.2,-63.7,-69.4,-70.3,-70.6,-71.4,-72.2,-72.5,-73.3,-73.9,-75.3,-76.9,-77.9,-78.6,-80.2,-79.4,-77.3,-72.7,-68.1,-65.6,-64.0,-61.8,-60.4,-59.5,-58.4,-57.0,-57.3,-58.0,-58.4,-59.2,-60.6,-62.1,-63.2,-64.7,-65.7,-65.0,-60.8,-62.9,-68.4,-69.7,-70.1,-71.4,-73.9,-76.0,-77.6,-79.6,-80.8,-81.7,-81.7,-82.2,-81.6,-77.8,-73.0,-65.2,-58.7,-59.7,-58.8,-57.2,-55.6,-54.1,-53.7,-53.7,-54.5,-56.4,-57.9,-59.6,-61.6,-62.8,-64.1,-66.0,-67.5,-67.7,-66.1,-70.9,-75.9,-77.7,-79.2,-80.0,-80.4,-80.9,-81.6,-81.7,-82.2,-82.2,-81.2,-81.1,-78.9,-74.6,-69.0,-61.2,-56.5,-54.6,-52.1,-49.6,-47.8,-47.6,-48.7,-50.5,-52.4,-54.2,-55.2,-57.0,-59.4,-61.7,-65.3,-69.2,-72.3,-58.0,-55.5,-65.4,-77.3,-77.4,-77.7,-79.0,-80.0,-80.5,-81.2,-81.7,-81.9,-81.7,-81.4,-79.9,-76.6,-71.3,-63.0,-54.2,-48.7,-44.7,-42.3,-42.0,-44.1,-47.4,-49.6,-51.4,-53.7,-57.6,-63.2,-68.6,-73.7,-76.5,-78.3,-79.0,-73.2,-61.8,-62.4,-72.4,-74.7,-76.7,-77.8,-79.0,-79.4,-80.0,-80.0,-79.6,-79.1,-78.1,-77.6,-76.2,-72.3,-67.6,-56.0,-45.9,-42.0,-40.5,-43.8,-49.0,-55.2,-63.7,-69.4,-72.8,-75.2,-76.5,-77.0,-77.0,-76.7,-76.4,-75.8,-73.7,-51.1,-43.2,-47.3,-65.9,-71.7,-73.8,-73.4,-73.0,-72.5,-71.9,-71.1,-70.1,-69.0,-67.7,-66.0,-62.9,-57.4,-47.5,-6.0,0.0,-6.0,-46.2,-56.9,-61.8,-65.2,-66.9,-68.4,-69.2,-70.1,-71.0,-71.6,-72.2,-72.7,-72.9,-72.5,-67.7,-47.3,-43.2,-51.1,-73.0,-74.9,-75.0,-74.9,-75.1,-75.2,-74.8,-73.8,-71.6,-66.9,-59.5,-50.3,-45.4,-43.7,-42.6,-44.3,-46.9,-56.8,-68.3,-73.1,-76.6,-77.9,-78.6,-79.0,-79.3,-79.5,-79.5,-79.2,-78.8,-77.9,-76.2,-74.3,-72.1,-62.4,-61.6,-72.5,-78.0,-76.9,-75.4,-73.6,-69.3,-63.2,-57.2,-52.7,-50.2,-49.6,-49.1,-46.5,-44.0,-43.8,-45.6,-49.0,-54.9,-63.7,-72.0,-77.8,-79.7,-81.0,-81.2,-81.0,-80.3,-80.0,-79.6,-79.1,-78.3,-77.4,-76.5,-75.8,-65.1,-55.5,-57.8,-68.1,-64.2,-60.1,-56.4,-53.8,-52.5,-51.6,-52.3,-52.4,-52.1,-51.2,-49.9,-49.6,-50.8,-52.4,-55.0,-57.8,-62.5,-70.6,-76.0,-80.2,-81.3,-81.3,-81.6,-80.9,-80.1,-79.3,-79.0,-78.4,-76.7,-74.3,-71.0,-67.5,-64.4,-60.5,-59.3,-58.0,-57.3,-56.5,-57.2,-58.2,-59.0,-59.2,-58.6,-57.1,-56.6,-56.4,-57.1,-58.6,-60.3,-62.5,-61.6,-59.3,-66.3,-76.1,-79.7,-82.2,-83.2,-83.2,-82.5,-82.1,-81.0,-79.2,-78.1,-76.8,-74.4,-72.3,-71.1,-69.8,-63.1,-61.0,-66.1,-67.1,-67.1,-66.2,-64.9,-63.9,-62.6,-61.2,-60.5,-59.7,-59.7,-60.9,-61.9,-62.7,-64.3,-66.9,-68.5,-70.2,-74.6,-78.2,-79.4,-79.5,-77.8,-76.0,-74.5,-72.6,-70.9,-69.8,-68.7,-68.1,-67.2,-66.3,-66.3,-65.9,-62.5,-62.9,-66.1,-66.5,-66.2,-65.8,-65.0,-64.5,-64.1,-63.7,-63.8,-64.8,-66.0,-66.5,-67.4,-69.0,-70.8,-70.3,-63.4,-65.8,-76.7,-77.3,-75.7,-74.6,-73.7,-73.0,-72.7,-72.5,-71.5,-70.8,-70.9,-71.1,-71.2,-71.1,-70.9,-70.3,-68.3,-69.7,-70.4,-69.3,-69.1,-68.7,-68.2,-68.0,-67.3,-68.0,-69.1,-69.7,-70.1,-71.2,-72.3,-73.2,-74.9,-71.8,-67.0,-71.8,-77.5,-76.6,-76.2,-73.6,-70.4,-73.7,-74.3,-73.7,-73.7,-74.0,-73.8,-73.3,-73.1,-73.0,-72.5,-67.3,-63.9,-68.6,-70.2,-69.9,-69.3,-69.5,-69.0,-69.0,-69.9,-70.3,-71.3,-71.5,-72.3,-73.4,-74.2,-75.1,-76.1,-72.4,-70.7,-76.2,-77.9,-78.0,-77.5,-77.2,-77.2,-77.0,-76.9,-76.3,-76.3,-76.0,-75.6,-75.5,-75.2,-74.7,-73.9,-71.5,-70.6,-73.4,-72.9,-72.7,-72.4,-72.5,-73.1,-73.7,-74.0,-74.7,-75.5,-75.8,-76.6,-77.4,-78.1,-78.8,-76.6,-67.3,-68.0,-78.2,-80.0,-80.1,-80.1,-80.1,-80.2,-79.8,-79.8,-79.9,-80.1,-79.7,-79.7,-79.7,-79.3,-79.3,-75.9,-68.7,-70.9,-78.5,-78.4,-78.3,-78.7,-79.1,-79.1,-79.6,-80.5,-81.0,-81.3,-81.4,-81.7,-82.4,-82.5,-82.5,-80.6,-75.7,-78.7,-83.2,-83.4,-83.9,-83.8,-83.7,-84.0,-84.0,-84.3,-84.3,-84.5,-84.5,-84.5,-84.4,-84.4,-84.3,-74.0,-68.3,-73.9,-84.7,-84.5,-84.5,-84.8,-85.3,-85.4,-85.8,-86.2,-85.9,-85.7,-85.9,-86.1,-86.0,-86.4,-86.4,-72.8,-68.6,-75.9,-86.7,-87.0,-87.2,-87.0,-86.9,-87.1,-87.4,-87.4,-87.3,-87.2,-87.3,-87.6,-87.5,-87.6,-87.4,-83.8,-82.1,-86.7,-87.5,-87.7,-87.6,-87.9,-88.2,-87.7,-87.9,-88.1,-87.7,-87.8,-87.7,-87.8,-87.7,-87.4,-84.8,-72.8,-71.9,-82.5,-87.7,-87.8,-87.8,-88.0,-87.7,-87.5,-87.8,-88.1,-87.9,-88.1,-88.3,-88.2,-88.2,-88.2,-81.9,-70.5,-71.2,-84.2,-88.0,-88.0,-87.6,-87.5,-87.8,-88.0,-88.0,-87.9,-87.8,-88.1,-88.3,-87.9,-87.9,-87.9,-84.8,-77.3,-79.5,-87.7,-88.0,-88.0,-88.0,-87.8,-87.6,-87.8,-88.2,-87.9,-87.9,-87.9,-87.9,-87.7,-87.9,-87.4,-82.2,-75.6,-79.2,-87.2,-87.6,-87.9,-87.9,-87.9,-87.7,-87.7,-87.8,-87.5,-87.6,-87.7,-87.7,-87.8,-87.8,-87.5,-75.0,-69.1,-74.8,-87.7,-87.4,-87.3,-87.4,-87.5,-87.7,-87.8,-87.7,-87.9,-84.3,-79.9,-83.7,-87.3,-87.4,-87.4,-77.4,-73.4,-80.4,-87.7,-87.5,-87.3,-87.5,-87.3,-87.5,-87.9,-87.7,-87.1,-86.9,-87.2,-87.7,-87.7,-87.4,-87.3,-82.4,-80.5,-85.9,-87.3,-87.3,-87.5,-87.4,-87.3,-87.0,-87.2,-87.5,-87.1,-87.0,-87.3,-87.5,-87.6,-87.5,-84.8,-72.3,-71.4,-82.4,-87.7,-87.6,-87.8,-87.8,-87.6,-87.6,-87.8,-87.9,-87.6,-87.5,-87.6,-87.9,-87.6,-87.6,-84.4,-73.9,-74.5,-85.7,-87.7,-87.5,-87.6,-87.5,-87.8,-87.7,-87.8,-88.0,-88.0,-88.0,-88.0,-88.2,-88.3,-88.2,-88.1,-86.7,-87.2,-88.3,-88.2,-88.0,-87.9,-88.1,-88.1,-88.4,-88.9,-88.5,-88.1,-88.4,-88.7,-88.5,-88.6,-88.4,-79.8,-72.3,-76.2,-88.4,-88.5,-88.5,-88.7,-88.8,-88.7,-88.9,-89.0,-88.8,-89.1,-89.3,-89.5,-89.0,-88.8,-89.0,-78.6,-72.7],"f0":-2500.0,"df":4.0,"ref":[-83.8,-84.0,-84.0,-84.0,-83.6,-83.8,-83.6,-83.4,-83.7,-83.9,-84.1,-83.8,-83.9,-84.0,-83.8,-84.2,-84.1,-84.0,-83.7,-83.8,-84.0,-83.9,-84.2,-84.1,-83.9,-83.9,-83.9,-83.8,-84.2,-83.9,-83.9,-83.7,-83.5,-83.9,-84.3,-84.0,-83.7,-83.8,-83.9,-84.0,-83.8,-83.7,-83.6,-84.2,-84.3,-84.1,-83.7,-83.7,-83.6,-83.7,-83.8,-83.7,-83.7,-83.9,-84.2,-83.8,-83.9,-84.0,-83.9,-84.2,-83.9,-83.8,-83.9,-84.0,-83.6,-83.6,-83.7,-83.6,-83.7,-83.7,-83.8,-84.0,-83.8,-83.8,-83.9,-83.9,-83.8,-83.9,-83.9,-83.6,-83.9,-84.1,-83.9,-83.7,-83.8,-83.7,-83.5,-83.8,-83.8,-83.6,-83.6,-83.9,-83.9,-83.8,-83.7,-83.7,-83.9,-83.8,-83.7,-83.8,-83.9,-84.0,-83.9,-83.6,-83.6,-83.9,-83.9,-83.4,-83.9,-83.8,-83.6,-83.0,-75.0,-69.9,-75.4,-83.5,-83.4,-83.6,-83.8,-83.7,-83.6,-83.9,-83.9,-83.7,-83.7,-83.8,-83.5,-83.7,-83.7,-83.7,-83.6,-83.6,-83.8,-83.7,-83.7,-83.9,-83.8,-83.6,-83.7,-83.9,-83.9,-83.6,-83.9,-84.0,-83.8,-83.4,-83.3,-83.8,-83.9,-83.7,-83.6,-83.5,-83.7,-83.8,-83.7,-83.3,-83.5,-84.0,-83.5,-83.5,-83.6,-83.7,-83.6,-83.4,-83.6,-83.7,-83.5,-83.5,-83.8,-83.7,-83.6,-83.5,-83.4,-83.5,-83.7,-84.1,-83.8,-83.5,-83.5,-83.6,-83.9,-83.6,-83.4,-83.2,-83.4,-83.3,-83.5,-83.5,-83.4,-83.6,-83.4,-83.6,-83.6,-83.5,-83.4,-83.7,-83.6,-83.3,-83.2,-83.4,-83.3,-83.6,-83.7,-83.9,-83.7,-83.6,-83.1,-83.2,-83.6,-83.8,-83.3,-83.4,-83.4,-83.7,-83.6,-83.7,-83.6,-83.3,-83.5,-83.5,-83.7,-83.4,-83.6,-83.7,-83.9,-83.5,-83.6,-83.3,-82.9,-83.3,-83.4,-83.7,-83.5,-83.7,-83.7,-83.3,-83.4,-83.5,-83.2,-83.3,-83.6,-83.8,-83.4,-83.5,-83.4,-83.4,-83.5,-83.5,-83.4,-83.3,-83.4,-83.2,-83.2,-83.4,-83.5,-83.5,-83.4,-83.0,-83.1,-83.1,-83.4,-83.7,-83.6,-83.1,-83.1,-83.4,-83.3,-82.9,-83.1,-83.2,-83.2,-83.1,-83.2,-83.6,-83.4,-83.5,-83.5,-83.1,-83.0,-83.0,-83.0,-83.0,-83.3,-83.0,-83.2,-83.3,-83.3,-83.3,-83.2,-83.0,-83.1,-83.1,-83.0,-83.0,-82.9,-82.8,-83.1,-83.0,-83.0,-83.2,-83.0,-83.0,-82.9,-82.9,-82.8,-82.8,-82.9,-82.9,-83.1,-83.1,-82.7,-82.6,-82.6,-82.7,-82.7,-83.0,-83.3,-83.0,-82.6,-82.6,-82.6,-82.7,-83.1,-83.0,-82.9,-82.7,-82.7,-82.8,-82.9,-82.6,-82.7,-82.6,-82.5,-82.5,-82.6,-82.5,-82.5,-82.5,-82.5,-82.6,-82.6,-82.4,-82.5,-82.3,-82.4,-82.4,-82.6,-82.1,-81.8,-81.7,-81.7,-81.8,-81.8,-81.6,-81.7,-81.9,-82.0,-81.6,-81.3,-81.2,-81.3,-81.1,-80.7,-80.8,-80.9,-80.6,-80.2,-80.4,-81.5,-83.3,-81.9,-80.6,-80.2,-80.3,-80.6,-80.6,-80.9,-80.8,-80.8,-80.8,-81.3,-81.8,-81.8,-81.8,-81.7,-81.7,-81.7,-81.9,-81.8,-81.9,-82.0,-82.1,-82.3,-82.2,-82.2,-82.4,-82.2,-82.1,-82.2,-82.4,-82.1,-82.1,-82.1,-82.0,-82.3,-82.3,-82.1,-82.4,-82.6,-82.4,-82.4,-82.6,-82.7,-82.6,-82.5,-82.6,-82.7,-82.5,-82.5,-82.2,-82.1,-82.6,-82.3,-82.1,-82.2,-82.3,-82.3,-82.3,-82.3,-82.2,-82.4,-82.5,-82.3,-82.4,-82.2,-82.2,-82.4,-82.6,-82.5,-82.4,-82.4,-82.4,-82.4,-82.2,-82.1,-82.3,-82.7,-82.4,-82.0,-82.0,-82.2,-82.9,-82.7,-82.3,-82.2,-82.3,-82.6,-82.6,-82.1,-82.1,-82.2,-82.2,-82.6,-82.3,-82.3,-82.4,-82.3,-82.2,-82.1,-82.0,-81.9,-82.1,-82.3,-82.2,-82.1,-82.1,-82.0,-82.2,-81.9,-81.7,-82.0,-82.0,-82.3,-82.5,-82.4,-82.2,-82.0,-82.1,-81.7,-81.6,-81.8,-82.0,-82.1,-81.9,-82.0,-81.7,-81.9,-82.0,-81.8,-81.9,-82.1,-81.8,-81.7,-81.7,-81.6,-81.7,-81.7,-81.7,-81.7,-81.7,-81.5,-81.8,-81.9,-81.6,-81.6,-81.8,-81.8,-81.6,-82.0,-82.0,-81.7,-81.2,-81.3,-81.3,-81.4,-81.4,-81.7,-81.8,-81.3,-81.3,-81.4,-81.1,-81.1,-81.4,-81.4,-81.3,-80.9,-81.2,-81.3,-81.1,-81.2,-81.4,-81.1,-80.8,-80.6,-80.5,-80.7,-80.5,-80.7,-81.0,-80.6,-81.0,-80.8,-80.1,-80.0,-80.1,-80.0,-80.2,-80.4,-80.2,-80.0,-79.9,-80.1,-80.3,-80.0,-79.9,-80.0,-79.9,-79.6,-79.7,-80.0,-79.6,-79.3,-79.3,-79.4,-79.3,-79.2,-79.4,-79.3,-78.9,-79.0,-78.8,-78.4,-78.9,-79.1,-78.6,-78.3,-78.8,-78.9,-78.4,-78.1,-78.1,-77.9,-77.8,-77.3,-77.2,-77.2,-77.2,-77.2,-77.2,-77.3,-76.7,-76.4,-76.2,-76.1,-75.9,-75.7,-75.4,-75.3,-75.5,-74.9,-74.4,-74.2,-73.6,-73.4,-72.7,-71.2,-71.7,-71.4,-70.5,-69.8,-67.8,-64.2,-59.1,-6.0,0.0,-6.0,-58.7,-62.2,-64.5,-64.7,-66.8,-70.6,-72.3,-73.0,-73.2,-73.4,-73.6,-74.2,-74.5,-75.0,-75.6,-75.3,-75.6,-75.7,-76.0,-76.2,-76.4,-76.4,-76.5,-77.0,-77.2,-77.0,-77.1,-77.1,-77.1,-77.5,-77.8,-77.7,-77.9,-78.2,-78.5,-78.9,-79.0,-78.6,-78.7,-78.9,-78.9,-78.5,-78.8,-79.0,-79.1,-79.2,-79.4,-79.0,-78.9,-79.3,-79.6,-79.6,-80.0,-80.0,-79.8,-79.5,-79.8,-80.0,-80.0,-80.0,-80.1,-80.1,-80.2,-80.0,-80.2,-80.5,-80.6,-80.3,-80.3,-80.2,-80.4,-80.7,-80.8,-80.7,-80.9,-80.7,-80.8,-81.1,-81.3,-80.9,-81.0,-81.0,-81.0,-81.3,-81.1,-81.1,-81.0,-81.0,-81.2,-81.3,-81.3,-81.2,-81.1,-81.1,-81.2,-81.5,-81.8,-81.6,-81.4,-81.4,-81.3,-81.5,-81.4,-81.4,-81.4,-81.3,-81.4,-81.5,-81.8,-81.8,-81.9,-81.8,-81.8,-82.3,-82.4,-82.2,-82.3,-81.8,-81.6,-81.8,-81.7,-81.9,-81.9,-81.8,-82.0,-82.1,-82.0,-82.1,-82.0,-82.6,-82.3,-81.8,-82.0,-82.2,-82.0,-81.9,-82.1,-82.5,-82.5,-82.0,-82.6,-82.5,-82.5,-82.1,-82.2,-82.2,-82.2,-82.2,-82.5,-82.4,-82.3,-82.2,-82.6,-82.4,-82.5,-82.8,-82.6,-82.3,-82.4,-82.4,-82.7,-82.6,-82.7,-82.6,-82.3,-82.0,-82.4,-82.8,-82.6,-82.3,-82.3,-82.6,-82.6,-82.6,-82.5,-82.7,-82.5,-82.6,-82.8,-82.7,-82.8,-82.7,-82.6,-82.6,-82.7,-82.7,-82.9,-82.9,-83.1,-82.9,-82.7,-82.9,-83.2,-83.5,-83.2,-82.9,-82.9,-82.9,-82.6,-82.7,-83.1,-83.0,-83.2,-82.9,-82.7,-83.0,-82.8,-82.6,-83.0,-82.9,-82.9,-83.0,-83.1,-83.0,-83.0,-83.0,-83.0,-82.7,-82.7,-82.9,-82.9,-83.1,-82.9,-83.1,-83.1,-83.3,-83.1,-83.2,-83.1,-82.9,-83.1,-83.0,-83.1,-83.1,-82.9,-82.8,-83.0,-83.3,-83.2,-83.0,-83.2,-83.1,-83.4,-83.4,-83.4,-83.3,-83.3,-83.2,-83.1,-83.2,-83.3,-83.4,-83.1,-81.3,-77.9,-81.0,-83.2,-83.7,-83.6,-83.4,-82.8,-83.1,-83.4,-83.3,-83.1,-83.1,-83.3,-83.3,-83.3,-83.2,-83.2,-83.2,-83.2,-83.3,-83.2,-83.1,-83.1,-82.9,-83.3,-83.2,-83.7,-83.4,-82.8,-83.1,-83.1,-83.0,-83.4,-83.4,-83.8,-83.7,-83.4,-83.5,-83.8,-83.7,-83.4,-83.4,-83.1,-83.3,-83.6,-83.6,-83.3,-83.3,-83.2,-83.2,-82.9,-83.1,-83.3,-83.3,-83.5,-83.6,-83.6,-83.7,-83.4,-83.1,-83.5,-83.5,-83.5,-83.4,-83.4,-83.8,-83.8,-83.4,-83.3,-83.4,-83.6,-83.5,-83.6,-83.8,-83.9,-83.8,-83.3,-83.5,-83.7,-83.4,-83.6,-83.8,-83.5,-83.3,-83.6,-83.6,-83.8,-83.5,-83.5,-83.7,-83.5,-83.6,-83.6,-83.8,-83.5,-83.6,-83.9,-83.7,-83.3,-83.2,-83.7,-83.6,-83.3,-83.5,-83.8,-83.7,-83.4,-83.5,-83.6,-83.7,-83.6,-83.8,-83.9,-83.6,-83.6,-83.7,-83.8,-83.6,-83.4,-83.3,-83.3,-83.8,-83.9,-83.6,-83.5,-83.7,-83.8,-83.7,-83.7,-83.8,-83.3,-83.3,-83.7,-83.8,-83.5,-83.3,-83.4,-83.7,-83.8,-83.7,-83.9,-83.8,-83.4,-83.2,-83.8,-83.9,-83.6,-83.8,-83.7,-83.7,-83.5,-83.8,-83.8,-83.8,-83.6,-83.5,-83.8,-84.3,-83.7,-83.5,-83.8,-83.6,-83.7,-84.0,-83.7,-83.5,-83.4,-83.5,-83.8,-83.8,-83.9,-83.7,-83.5,-83.4,-83.6,-83.7,-83.8,-84.1,-84.0,-84.0,-84.0,-83.6,-83.5,-83.6,-83.8,-84.2,-83.8,-83.4,-83.5,-83.7,-84.0,-84.0,-83.8,-83.4,-83.6,-83.5,-83.5,-83.6,-83.6,-83.5,-83.5,-83.6,-83.5,-83.9,-84.1,-84.0,-84.0,-83.8,-83.7,-83.8,-83.7,-83.4,-83.6,-83.5,-83.6,-84.1,-84.0,-84.0,-84.0,-83.5,-83.6,-84.0,-83.9,-83.9,-83.9,-84.2,-84.2,-83.8,-83.6,-83.6,-84.1,-83.8,-83.7,-83.9,-84.1,-84.0,-83.9,-83.7,-83.8,-84.0,-84.0,-83.9,-83.7,-84.0,-84.1,-84.0,-83.8,-84.0,-84.2,-84.2,-84.0,-83.7,-83.8,-83.8,-83.4,-81.0,-77.2,-81.2,-84.0,-84.2,-84.1,-84.0,-84.0,-83.9,-83.6,-83.6,-83.9,-84.2,-84.0,-83.8,-84.1,-84.0,-83.6,-83.6,-83.7,-83.9,-84.0,-83.9,-84.0,-84.0,-84.0,-84.2,-84.1,-84.0,-84.1,-83.8,-83.9,-83.8,-83.8,-83.7,-83.6,-83.8,-84.0,-84.0,-84.0,-83.8,-83.9,-84.0,-83.6,-83.6,-84.1,-84.3,-84.0,-84.1,-84.0,-83.9,-83.9,-84.0,-83.8,-83.6,-83.7,-83.6,-83.6,-83.5,-83.7,-84.1,-84.0,-83.9,-84.1,-84.1,-84.1,-84.2,-84.4,-84.3,-83.8,-83.7,-83.7,-83.5,-83.7,-84.0,-83.8,-83.4,-83.7,-84.1,-84.0,-84.2,-84.1,-83.7,-84.0,-83.8,-83.6,-83.5,-83.9,-84.2,-83.8,-83.7,-84.1,-84.2,-84.1,-84.3,-84.3,-84.0,-84.2,-84.2,-84.1,-84.4,-84.4,-84.3,-84.3,-84.1,-83.8,-83.9,-83.9,-83.8,-84.0,-83.9,-84.0,-83.9,-83.9,-83.6]},"model":{"carrier_hz":2495000000.0,"lambda_m":0.12015729779559119,"blade_radius_m":0.1905,"n_blades":2,"bin_hz":4.0,"blade_passage_hz":{"p5":132.0,"q25":136.0,"median":136.0,"q75":138.0,"p95":140.0,"n_recordings":1000},"model":{"f_rot_hz":68.0,"rpm":4080.0,"tip_speed_m_s":81.39238246920435,"f_max_hz":1354.7638630766678,"modulation_index_4piL_over_lambda":19.92299798642159},"hover_estimate":{"mass_kg":[3.44,4.25],"ct_range":[0.09,0.12],"f_rot_hz_range":[52.72936385819722,67.67638368611817],"blade_passage_hz_range":[105.45872771639443,135.35276737223634]},"measured_extent_hz_2m":{"value":1400.0,"band_edges_hz":[100.0,200.0,300.0,400.0,500.0,600.0,700.0,800.0,900.0,1000.0,1100.0,1200.0,1300.0,1400.0,1500.0,1600.0,1700.0,1800.0,1900.0,2000.0,2100.0],"excess_db":[13.216640663814072,24.996601782432847,11.504311593825683,12.111383748914173,29.299718799778944,22.25852196717139,17.313275368203215,20.347882125373708,17.811234964440985,15.25970393929998,13.37458367412846,14.97140291664887,9.504310325098833,5.76233679649699,3.634329456323247,2.163801066863889,1.963797447620779,1.1138005582294952,4.057708273338697,1.0112370502932495,4.794731910388502]},"distance_scaling":{"distances_m":[2,4,6,8,10,12,14,16],"excess_dbc":{"rotor":[-56.11041451299115,-66.19838700622692,-72.35067477319701,-76.83293965196421,-80.20244743019562,-84.77472329014405,-86.9199485514966,null],"comb":[-69.5237751830275,-80.21604693484603,-85.29551096594116,-88.49034411569633,-92.6344855887092,null,null,null],"line71":[-47.30334275579484,-57.98460888080328,-63.226242304747174,-66.20473987205006,-69.27592332665424,-80.64106626788518,-81.18387989409753,null]},"slopes_db_per_decade":{"rotor":-34.517269178675114,"rotor_fit_distances_m":[2,4,6,8,10],"comb":-32.21028904349761,"comb_fit_distances_m":[2,4,6,8,10],"line71":-31.14743443358615,"line71_fit_distances_m":[2,4,6,8,10]},"radar_equation_slope":-40.0,"floor":"mean of 26, 28, 30 m Inspire 2 spectra, same bins; points less than 1 dB above that floor are dropped"},"comb_share_of_off_zero_power":{"4":0.21943395430147966,"10":0.22608948280787486,"16":0.12630745118709938},"comb_bin_share_of_off_zero_band":0.12017167381974249,"line71_share_of_off_zero_power":{"4":0.10091645615047985,"10":0.13038313415415428,"16":0.04388176129456881}},"alld":{"d":[2,4,6,8,10,12,14,16,18,20,22,24,26,28,30],"drone":[0.0007917,6.982e-05,2.126e-05,9.084e-06,5.252e-06,3.422e-06,2.903e-06,2.316e-06,2.24e-06,2.288e-06,1.942e-06,1.965e-06,2.456e-06,1.801e-06,2.251e-06],"ref":[2.475e-06,2.101e-06,2.039e-06,1.876e-06,2.054e-06,1.52e-06,1.643e-06,1.587e-06,1.419e-06,1.584e-06,1.546e-06,1.48e-06,1.73e-06,1.678e-06,1.407e-06],"ctrl":[9.537e-05,1.144e-05,2.219e-06,1.676e-06,2.069e-06,2.078e-06,2.122e-06,1.981e-06,1.57e-06,1.746e-06,2.05e-06,1.892e-06,2.065e-06,1.979e-06,1.603e-06]},"raw":{"f0":-4090.0,"df":16.0,"db":[-87.6,-83.1,-89.3,-84.9,-85.6,-83.4,-89.0,-84.5,-83.4,-85.1,-84.8,-82.2,-83.5,-86.7,-83.7,-82.2,-80.8,-85.0,-85.6,-86.5,-85.0,-84.6,-85.8,-78.9,-80.0,-88.6,-88.4,-88.5,-89.6,-89.7,-82.1,-83.1,-86.1,-86.6,-80.4,-84.5,-85.1,-81.5,-81.9,-82.5,-80.1,-80.9,-86.3,-88.3,-83.8,-90.0,-86.8,-83.8,-91.9,-89.6,-83.1,-88.7,-85.0,-83.9,-81.8,-81.2,-83.1,-82.6,-83.7,-87.7,-85.0,-84.1,-86.4,-56.1,-50.3,-83.3,-84.2,-88.3,-83.3,-85.0,-87.2,-84.5,-88.0,-88.1,-84.3,-87.4,-85.2,-86.1,-80.4,-80.3,-85.3,-81.4,-83.8,-85.8,-85.3,-80.3,-82.8,-85.8,-88.7,-83.2,-83.2,-82.2,-84.8,-85.3,-83.6,-88.0,-85.4,-80.2,-86.8,-84.0,-83.7,-83.6,-83.1,-79.7,-89.6,-81.3,-85.2,-79.8,-87.1,-86.4,-88.2,-83.9,-83.0,-84.6,-89.7,-84.0,-83.3,-85.2,-83.9,-83.0,-83.7,-82.8,-85.6,-81.5,-82.5,-84.9,-82.2,-77.6,-77.0,-91.1,-80.4,-84.1,-82.8,-83.1,-80.3,-87.2,-87.2,-83.4,-82.9,-81.2,-80.9,-87.4,-85.3,-78.7,-84.6,-82.2,-93.3,-87.9,-88.7,-86.2,-81.6,-84.6,-80.3,-83.7,-83.9,-83.3,-89.3,-83.9,-78.4,-85.0,-80.2,-87.3,-83.5,-81.5,-84.8,-84.3,-85.1,-83.4,-83.8,-81.9,-83.3,-87.0,-80.6,-84.6,-87.6,-84.0,-84.5,-81.7,-81.2,-80.6,-90.2,-81.0,-80.6,-88.9,-88.6,-86.2,-79.1,-82.5,-83.0,-84.7,-84.0,-80.3,-76.4,-82.4,-81.0,-85.6,-82.0,-81.9,-81.8,-84.3,-87.5,-83.2,-83.9,-85.7,-83.0,-81.2,-87.1,-84.9,-85.0,-76.8,-81.3,-81.4,-81.3,-87.1,-80.9,-82.2,-79.2,-80.3,-86.5,-83.9,-82.4,-85.3,-78.8,-82.2,-79.7,-83.2,-84.0,-81.7,-78.7,-80.3,-82.2,-86.3,-79.7,-86.5,-79.9,-80.0,-83.9,-84.7,-82.8,-76.8,-79.0,-80.0,-84.7,-77.7,-82.6,-86.2,-83.3,-82.0,-83.4,-80.5,-83.2,-82.7,-77.4,-85.8,-74.5,-78.8,-79.5,-76.4,-77.1,-73.5,-77.3,-80.3,-82.7,-82.3,-78.3,-80.8,-81.2,-79.7,-82.6,-86.1,-80.9,-79.6,-81.1,-81.7,-81.0,-81.9,-80.6,-78.8,-79.3,-78.2,-79.2,-78.8,-83.0,-80.2,-87.4,-83.3,-82.1,-75.0,-75.2,-81.4,-78.9,-81.8,-77.0,-74.7,-84.7,-77.2,-78.9,-80.4,-81.5,-81.9,-82.3,-75.9,-76.3,-76.2,-79.4,-75.4,-79.2,-84.0,-79.8,-80.1,-79.0,-73.2,-74.4,-72.3,-71.9,-71.9,-69.7,-67.9,-67.2,-6.0,0.0,-65.4,-69.5,-72.7,-70.7,-71.2,-70.1,-74.3,-76.8,-77.0,-78.2,-76.9,-76.7,-84.4,-77.0,-76.4,-76.8,-77.2,-72.6,-74.5,-74.6,-81.7,-78.5,-80.3,-79.5,-77.9,-75.9,-77.5,-78.9,-80.2,-78.7,-81.0,-82.0,-74.5,-75.1,-84.1,-82.1,-80.9,-82.0,-76.5,-84.8,-81.0,-81.5,-81.0,-82.0,-82.5,-84.0,-85.7,-80.4,-82.5,-82.7,-80.6,-81.3,-86.0,-81.5,-84.6,-80.7,-79.6,-78.1,-81.5,-83.3,-82.4,-86.7,-77.1,-71.2,-78.5,-83.8,-79.5,-83.3,-81.7,-84.4,-85.4,-86.7,-86.7,-82.3,-82.9,-82.6,-85.3,-80.1,-79.8,-81.0,-86.5,-83.8,-86.3,-86.5,-80.4,-82.2,-80.1,-84.5,-81.8,-88.6,-82.8,-86.0,-82.9,-85.0,-83.9,-81.6,-80.0,-84.5,-84.1,-82.6,-81.0,-87.0,-81.4,-87.1,-85.2,-83.3,-81.6,-82.3,-86.1,-81.9,-95.5,-83.0,-82.8,-79.5,-90.6,-85.3,-87.0,-84.9,-83.2,-82.5,-83.0,-86.8,-82.2,-84.8,-85.5,-85.0,-84.6,-80.4,-84.3,-85.7,-89.7,-83.7,-82.7,-87.6,-82.0,-82.0,-93.7,-80.6,-81.4,-83.5,-84.7,-89.6,-86.0,-86.8,-82.4,-83.4,-79.7,-82.3,-87.3,-87.0,-81.7,-86.6,-80.7,-87.5,-86.7,-81.5,-80.9,-83.6,-82.7,-84.3,-81.4,-82.9,-92.8,-82.2,-81.8,-85.3,-83.5,-81.6,-82.2,-87.1,-89.1,-86.3,-85.0,-81.2,-85.8,-83.2,-89.3,-86.0,-88.7,-80.8,-83.8,-83.2,-86.5,-85.7,-83.0,-85.0,-86.8,-86.7,-81.9,-82.6,-89.7]}};
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const draws = [];
+const fmt = (v, d) => v.toLocaleString("en-US", {maximumFractionDigits: d === undefined ? 0 : d, minimumFractionDigits: d === undefined ? 0 : d});
+const LAMBDA = 299792458 / 2.495e9;
+
+function setup(cv){
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const W = Math.max(50, r.width), H = Math.max(50, r.height);
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  return [g, W, H];
+}
+function font(g, px, mono){ g.font = px + "px " + (mono ? css("--mono") : css("--body")); }
+
+/* generic line chart */
+function plot(cv, o){
+  const [g, W, H] = setup(cv);
+  const m = Object.assign({l: 54, r: 26, t: 12, b: 40}, o.m || {});
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const ty = o.logy ? Math.log10 : (v => v);
+  const X = v => m.l + (v - o.x[0]) / (o.x[1] - o.x[0]) * pw;
+  const Y = v => m.t + ph - (ty(v) - ty(o.y[0])) / (ty(o.y[1]) - ty(o.y[0])) * ph;
+  const fg = css("--fg"), muted = css("--muted"), rule = css("--rule");
+  (o.bands || []).forEach(b => { g.fillStyle = b.c; const x0 = Math.max(m.l, X(b.x0)), x1 = Math.min(m.l + pw, X(b.x1)); if (x1 > x0) g.fillRect(x0, m.t, x1 - x0, ph); });
+  g.lineWidth = 1; font(g, 11.5, true); g.fillStyle = muted; g.strokeStyle = rule;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  (o.yt || []).forEach(v => { const y = Math.round(Y(v)) + .5; g.beginPath(); g.moveTo(m.l, y); g.lineTo(m.l + pw, y); g.stroke(); g.fillText(o.yf ? o.yf(v) : String(v), m.l - 6, y); });
+  g.textAlign = "center"; g.textBaseline = "top";
+  const narrow = pw < 380;
+  (o.xt || []).forEach((v, i) => { const x = Math.round(X(v)) + .5; g.beginPath(); g.moveTo(x, m.t + ph); g.lineTo(x, m.t + ph + 4); g.stroke(); if (!narrow || i % 2 === 0) g.fillText(o.xf ? o.xf(v) : String(v), x, m.t + ph + 7); });
+  (o.vl || []).forEach(v => { g.save(); g.strokeStyle = v.c; g.lineWidth = v.w || 1; g.setLineDash(v.dash || []); const x = X(v.x); if (x >= m.l && x <= m.l + pw) { g.beginPath(); g.moveTo(x, m.t); g.lineTo(x, m.t + ph); g.stroke(); } g.restore(); });
+  g.save(); g.beginPath(); g.rect(m.l, m.t, pw, ph); g.clip();
+  (o.s || []).forEach(s => {
+    g.strokeStyle = s.c; g.fillStyle = s.c; g.lineWidth = s.w || 1.4; g.setLineDash(s.dash || []); g.lineJoin = "round";
+    g.beginPath(); let pen = false;
+    for (let i = 0; i < s.x.length; i++) { const yv = s.y[i]; if (yv === null || yv === undefined || (o.logy && yv <= 0)) { pen = false; continue; } const x = X(s.x[i]), y = Y(yv); if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; } }
+    g.stroke(); g.setLineDash([]);
+    if (s.pts) for (let i = 0; i < s.x.length; i++) { if (s.y[i] === null) continue; g.beginPath(); g.arc(X(s.x[i]), Y(s.y[i]), 3, 0, 7); g.fill(); }
+  });
+  g.restore();
+  g.strokeStyle = muted; g.lineWidth = 1; g.strokeRect(m.l + .5, m.t + .5, pw, ph);
+  font(g, 12, false); g.fillStyle = muted; g.textAlign = "center"; g.textBaseline = "bottom";
+  if (o.xl) g.fillText(o.xl, m.l + pw / 2, H - 3);
+  if (o.yl) { g.save(); g.translate(12, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textBaseline = "middle"; g.fillText(o.yl, 0, 0); g.restore(); }
+  return {g, X, Y, m, pw, ph, W, H, fg, muted};
+}
+
+/* viridis-like colour map */
+const VIR = [[68,1,84],[72,40,120],[62,74,137],[49,104,142],[38,130,142],[31,158,137],[53,183,121],[109,205,89],[180,222,44],[253,231,37]];
+function vir(t){ t = Math.max(0, Math.min(1, t)) * (VIR.length - 1); const i = Math.min(VIR.length - 2, Math.floor(t)), f = t - i, a = VIR[i], b = VIR[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+/* heat(cv, get(fi,ti), nf, nt, opts): rows ordered low to high frequency */
+function heat(cv, get, nf, nt, o){
+  const [g, W, H] = setup(cv);
+  const m = {l: 54, r: 16, t: o.title ? 24 : 10, b: 38};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const off = document.createElement("canvas"); off.width = nt; off.height = nf;
+  const og = off.getContext("2d"), im = og.createImageData(nt, nf);
+  for (let fi = 0; fi < nf; fi++) for (let ti = 0; ti < nt; ti++) {
+    const c = vir((get(fi, ti) - o.lo) / (o.hi - o.lo)), k = ((nf - 1 - fi) * nt + ti) * 4;
+    im.data[k] = c[0]; im.data[k + 1] = c[1]; im.data[k + 2] = c[2]; im.data[k + 3] = 255;
+  }
+  og.putImageData(im, 0, 0);
+  g.imageSmoothingEnabled = !!o.smooth; g.drawImage(off, m.l, m.t, pw, ph);
+  const muted = css("--muted");
+  g.strokeStyle = muted; g.lineWidth = 1; g.strokeRect(m.l + .5, m.t + .5, pw, ph);
+  font(g, 11.5, true); g.fillStyle = muted; g.textAlign = "right"; g.textBaseline = "middle";
+  o.ft.forEach(v => { const y = m.t + ph - (v - o.f[0]) / (o.f[1] - o.f[0]) * ph; g.fillText(fmt(v), m.l - 6, y); });
+  g.textAlign = "center"; g.textBaseline = "top";
+  o.tt.forEach(v => { const x = m.l + (v - o.t[0]) / (o.t[1] - o.t[0]) * pw; g.fillText(String(v), x, m.t + ph + 6); });
+  font(g, 12, false); g.textBaseline = "bottom"; g.fillText(o.xl || "Time (s)", m.l + pw / 2, H - 2);
+  g.save(); g.translate(12, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textBaseline = "middle"; g.fillText("Doppler (Hz)", 0, 0); g.restore();
+  if (o.title) { font(g, 12.5, false); g.fillStyle = css("--fg"); g.textAlign = "left"; g.textBaseline = "top"; g.fillText(o.title, m.l, 4); }
+}
+
+/* ---------- hero pair ---------- */
+function drawHero(){
+  const P = D.pair, nf = P.f.length, nt = P.t.length;
+  const base = {lo: -100, hi: 0, f: [P.f[0] - 16, P.f[nf - 1] + 16], t: [P.t[0] - .004, P.t[nt - 1] + .004], ft: [-1000, -500, 0, 500, 1000], tt: [0.05, 0.1, 0.15, 0.2]};
+  heat($("heroA"), (f, t) => P.drone.db[f][t], nf, nt, Object.assign({title: "Drone: Inspire 2"}, base));
+  heat($("heroB"), (f, t) => P.ref.db[f][t], nf, nt, Object.assign({title: "Reference: corner reflector"}, base));
+}
+draws.push(drawHero);
+
+/* ---------- Doppler demo ---------- */
+const dop = {v: 1.5, ph: 0};
+function drawDop(){
+  const [g, W, H] = setup($("dopC"));
+  const fg = css("--fg"), muted = css("--muted"), acc = css("--accent"), dr = css("--drone");
+  const x0 = 46, x1 = W - 46, y1 = H * 0.36, y2 = H * 0.72, A = Math.min(22, H * 0.11);
+  const k0 = 2 * Math.PI / 46, squeeze = 1 + Math.max(-0.6, Math.min(0.6, dop.v / 140));
+  font(g, 12, false); g.fillStyle = muted; g.textAlign = "left"; g.textBaseline = "bottom";
+  g.fillText("sent", x0, y1 - A - 4); g.fillText("echo", x0, y2 - A - 4);
+  g.lineWidth = 2; g.strokeStyle = acc; g.beginPath();
+  for (let x = x0; x <= x1; x += 2) { const y = y1 + A * Math.sin(k0 * (x - x0) - dop.ph); x === x0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+  g.strokeStyle = dr; g.beginPath();
+  for (let x = x1; x >= x0; x -= 2) { const y = y2 + A * Math.sin(k0 * squeeze * (x1 - x) - dop.ph * squeeze); x === x1 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+  g.fillStyle = fg; g.fillRect(14, H / 2 - 22, 8, 44); g.beginPath(); g.arc(22, H / 2, 14, -1.1, 1.1); g.strokeStyle = fg; g.lineWidth = 2; g.stroke();
+  g.beginPath(); g.arc(W - 24, H / 2, 12, 0, 7); g.fill();
+  if (Math.abs(dop.v) > 0.01) { const dir = dop.v > 0 ? -1 : 1, ax = W - 24 + dir * 18; g.beginPath(); g.moveTo(ax, H / 2); g.lineTo(ax + dir * 16, H / 2); g.lineTo(ax + dir * 10, H / 2 - 5); g.moveTo(ax + dir * 16, H / 2); g.lineTo(ax + dir * 10, H / 2 + 5); g.stroke(); }
+  font(g, 11.5, true); g.fillStyle = muted; g.textAlign = "left"; g.textBaseline = "top"; g.fillText("radar", 8, H / 2 + 28);
+  g.textAlign = "right"; g.fillText("target", W - 6, H / 2 + 28);
+}
+function dopUpdate(){
+  dop.v = parseFloat($("dopV").value);
+  const f = 2 * dop.v / LAMBDA;
+  $("dopVo").textContent = fmt(dop.v, 1) + " m/s";
+  $("dopF").textContent = (f >= 0 ? "+" : "−") + fmt(Math.abs(f), Math.abs(f) < 100 ? 1 : 0) + " Hz";
+  $("dopR").textContent = (Math.abs(f) / 2.495e9 * 1e6).toFixed(3) + " ppm";
+  drawDop();
+}
+$("dopV").addEventListener("input", dopUpdate);
+document.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => { $("dopV").value = b.dataset.v; dopUpdate(); }));
+draws.push(drawDop);
+
+/* ---------- rotor demo ---------- */
+const rot = {th: 0.6, play: !reduce, fc: 2.495e9};
+function rotVals(){ const f = parseFloat($("rotF").value), L = parseFloat($("rotL").value) / 100, lam = 299792458 / rot.fc; const v = 2 * Math.PI * L * f; return {f, L, lam, v, fmax: 2 * v / lam}; }
+function drawRot(){
+  const q = rotVals();
+  let [g, W, H] = setup($("rotC"));
+  const fg = css("--fg"), muted = css("--muted"), dr = css("--drone"), ct = css("--ctrl"), rule = css("--rule");
+  const cx = W * 0.58, cy = H / 2, R = Math.min(W * 0.34, H * 0.4) * (0.45 + 0.55 * q.L / 0.25);
+  g.strokeStyle = rule; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); g.setLineDash([]);
+  g.fillStyle = fg; g.fillRect(10, cy - 20, 7, 40); g.strokeStyle = fg; g.lineWidth = 2; g.beginPath(); g.arc(17, cy, 13, -1.1, 1.1); g.stroke();
+  font(g, 11.5, true); g.fillStyle = muted; g.textAlign = "left"; g.textBaseline = "top"; g.fillText("radar", 6, cy + 26);
+  g.strokeStyle = fg; g.lineWidth = 5; g.lineCap = "round"; g.beginPath();
+  g.moveTo(cx - R * Math.cos(rot.th), cy + R * Math.sin(rot.th)); g.lineTo(cx + R * Math.cos(rot.th), cy - R * Math.sin(rot.th)); g.stroke(); g.lineCap = "butt";
+  g.beginPath(); g.fillStyle = fg; g.arc(cx, cy, 6, 0, 7); g.fill();
+  for (let b = 0; b < 2; b++) {
+    const th = rot.th + b * Math.PI, px = cx + R * Math.cos(th), py = cy - R * Math.sin(th);
+    const vr = Math.sin(th);                    /* +1 = straight toward the radar (radar on the left) */
+    const col = vr >= 0 ? dr : ct, len = 34;
+    const vx = -Math.sin(th) * len, vy = -Math.cos(th) * len;
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(px + vx, py + vy); g.stroke();
+    g.beginPath(); g.arc(px + vx, py + vy, 3, 0, 7); g.fill();
+    g.lineWidth = 4; g.globalAlpha = .55; g.beginPath(); g.moveTo(px, py); g.lineTo(px - vr * len, py); g.stroke(); g.globalAlpha = 1;
+    g.beginPath(); g.arc(px, py, 5, 0, 7); g.fill();
+  }
+  font(g, 11.5, false); g.fillStyle = muted; g.textAlign = "right"; g.textBaseline = "bottom";
+  g.fillText("thin: tip velocity · thick: part toward/away from radar", W - 6, H - 4);
+
+  const fm = q.fmax, top = fm * 1.2, per = 1000 / q.f;
+  const xs = [], y1 = [], y2 = [];
+  for (let i = 0; i <= 120; i++) { const a = i / 120 * 2 * Math.PI; xs.push(i / 120 * per); y1.push(fm * Math.sin(a)); y2.push(-fm * Math.sin(a)); }
+  const step = top > 8000 ? 5000 : top > 3000 ? 2000 : top > 1200 ? 500 : 250, yt = [];
+  for (let v = -Math.floor(top / step) * step; v <= top; v += step) yt.push(v);
+  const p = plot($("rotT"), {x: [0, per], y: [-top, top], yt, yf: v => fmt(v), xt: [0, per / 4, per / 2, 3 * per / 4, per], xf: v => v.toFixed(1),
+    xl: "Time within one rotation (ms)", yl: "Tip Doppler (Hz)", s: [{x: xs, y: y1, c: dr, w: 2}, {x: xs, y: y2, c: ct, w: 2}],
+    vl: [], m: {l: 62}});
+  const a = ((rot.th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), tx = a / (2 * Math.PI) * per;
+  g = p.g; g.strokeStyle = p.muted; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(p.X(tx), p.m.t); g.lineTo(p.X(tx), p.m.t + p.ph); g.stroke(); g.setLineDash([]);
+  [[fm * Math.sin(a), Math.sin(a) >= 0 ? dr : ct], [-fm * Math.sin(a), Math.sin(a) >= 0 ? ct : dr]].forEach(([v, c]) => { g.fillStyle = c; g.beginPath(); g.arc(p.X(tx), p.Y(v), 5, 0, 7); g.fill(); });
+}
+function rotUpdate(){
+  const q = rotVals();
+  $("rotFo").textContent = fmt(q.f) + " turns/s"; $("rotLo").textContent = (q.L * 100).toFixed(2) + " cm";
+  $("rotV").textContent = fmt(q.v, 1) + " m/s"; $("rotM").textContent = "±" + fmt(q.fmax) + " Hz"; $("rotB").textContent = fmt(2 * q.f) + " Hz";
+  drawRot();
+}
+["rotF", "rotL"].forEach(id => $(id).addEventListener("input", rotUpdate));
+function setFc(fc){ rot.fc = fc; $("rotG1").setAttribute("aria-pressed", fc < 1e10); $("rotG2").setAttribute("aria-pressed", fc > 1e10); rotUpdate(); }
+$("rotG1").addEventListener("click", () => setFc(2.495e9)); $("rotG2").addEventListener("click", () => setFc(24e9));
+function setPlay(on){ rot.play = on; $("rotPlay").setAttribute("aria-pressed", on); $("rotPlay").textContent = on ? "Pause" : "Play"; }
+$("rotPlay").addEventListener("click", () => setPlay(!rot.play));
+draws.push(drawRot);
+
+/* ---------- tone shift ---------- */
+const tone = {s: 0, target: 0};
+const rawX = D.raw.db.map((_, i) => D.raw.f0 + i * D.raw.df);
+function drawTone(){
+  const sh = 1024 * tone.s;
+  plot($("toneC"), {x: [-3000, 3000], y: [-110, 5], yt: [-100, -80, -60, -40, -20, 0], xt: [-3000, -2000, -1000, 0, 1000, 2000, 3000], xf: v => fmt(v),
+    xl: tone.s > 0.99 ? "Doppler (Hz)" : "Frequency in the recording (Hz)", yl: "Power (dBc)",
+    vl: [{x: 0, c: css("--muted"), dash: [4, 4]}], s: [{x: rawX.map(v => v - sh), y: D.raw.db, c: css("--ref"), w: 1.3}]});
+  $("toneMsg").textContent = tone.s > 0.99 ? "The stationary line is now at 0 Hz: zero Doppler." : tone.s < 0.01 ? "The stationary line sits at +1,024 Hz." : "";
+}
+$("toneBtn").addEventListener("click", () => {
+  tone.target = tone.target ? 0 : 1; $("toneBtn").setAttribute("aria-pressed", !!tone.target);
+  $("toneBtn").textContent = tone.target ? "Undo the shift" : "Shift by −1,024 Hz";
+  if (reduce) { tone.s = tone.target; drawTone(); }
+});
+draws.push(drawTone);
+
+/* ---------- STFT window simulation ---------- */
+const SIM = (function(){
+  const fs = 8192, n = 2048, re = new Float32Array(n), im = new Float32Array(n);
+  const L = 0.1905, frot = 68, K = 4 * Math.PI / LAMBDA, ns = 16, amp = 0.004;
+  for (let i = 0; i < n; i++) {
+    const th = 2 * Math.PI * frot * i / fs + 0.4; let r = 1, q = 0;
+    for (let b = 0; b < 2; b++) for (let s = 1; s <= ns; s++) { const ph = K * (L * s / ns) * Math.cos(th + b * Math.PI); r += amp * Math.cos(ph); q += amp * Math.sin(ph); }
+    re[i] = r; im[i] = q;
+  }
+  return {fs, n, re, im};
+})();
+function fft(re, im){
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) { const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const a = i + k, b = a + len / 2;
+      const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr; re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+      const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+}
+const WINS = [16, 32, 64, 128, 256, 512];
+let stftCache = null;
+function stftCompute(){
+  const N = WINS[parseInt($("stftN").value, 10)], P = 512, hop = Math.max(4, N / 8), cols = Math.floor((SIM.n - N) / hop) + 1;
+  const half = Math.round(2000 / (SIM.fs / P)), nf = 2 * half + 1, out = new Float32Array(nf * cols), re = new Float32Array(P), im = new Float32Array(P);
+  let wsum = 0; const w = new Float32Array(N); for (let i = 0; i < N; i++) { w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N); wsum += w[i]; }
+  for (let c = 0; c < cols; c++) { re.fill(0); im.fill(0);
+    for (let i = 0; i < N; i++) { re[i] = SIM.re[c * hop + i] * w[i]; im[i] = SIM.im[c * hop + i] * w[i]; }
+    fft(re, im);
+    for (let k = -half; k <= half; k++) { const b = (k + P) % P, p = (re[b] * re[b] + im[b] * im[b]) / (wsum * wsum); out[(k + half) * cols + c] = 10 * Math.log10(p + 1e-12); } }
+  stftCache = {N, cols, nf, out, hop, half, P};
+}
+function drawStft(){
+  if (!stftCache) stftCompute();
+  const c = stftCache, t0 = (c.N / 2) / SIM.fs, t1 = ((c.cols - 1) * c.hop + c.N / 2) / SIM.fs;
+  heat($("stftC"), (f, t) => c.out[f * c.cols + t], c.nf, c.cols, {lo: -75, hi: 0, f: [-2000, 2000], t: [t0, t1], ft: [-2000, -1355, 0, 1355, 2000], tt: [0.05, 0.1, 0.15, 0.2], smooth: true});
+}
+function stftUpdate(){
+  stftCompute(); const N = stftCache.N, ms = N / SIM.fs * 1000;
+  $("stftNo").textContent = ms.toFixed(ms < 10 ? 1 : 2) + " ms"; $("stftDt").textContent = ms.toFixed(ms < 10 ? 1 : 2) + " ms"; $("stftDf").textContent = fmt(SIM.fs / N) + " Hz";
+  $("stftMsg").textContent = N === 256 ? "This is the project's setting." : ms < 7.4 ? "Shorter than a blade pass: flashes." : "Longer than a blade pass: lines.";
+  drawStft();
+}
+$("stftN").addEventListener("input", stftUpdate);
+draws.push(drawStft);
+
+/* ---------- pilot pair averaged ---------- */
+function drawPair(){
+  const P = D.pair, avg = k => P[k].db.map(row => 10 * Math.log10(row.reduce((a, v) => a + Math.pow(10, v / 10), 0) / row.length));
+  plot($("pairC"), {x: [-1000, 1000], y: [-90, 5], yt: [-80, -60, -40, -20, 0], xt: [-1000, -750, -500, -250, 0, 250, 500, 750, 1000], xf: v => fmt(v), xl: "Doppler (Hz)", yl: "Power (dBc)",
+    bands: [{x0: -64, x1: 64, c: css("--band")}], s: [{x: P.f, y: avg("ref"), c: css("--ref")}, {x: P.f, y: avg("drone"), c: css("--drone")}]});
+}
+draws.push(drawPair);
+
+/* ---------- metric explorer ---------- */
+const met = {d: 4};
+function frac(db, near, an){ let off = 0, all = 0; const f = D.mean.f; for (let i = 0; i < f.length; i++) { const a = Math.abs(f[i]); if (a > an + 1) continue; const p = Math.pow(10, db[i] / 10); all += p; if (a > near + 1) off += p; } return off / all; }
+function drawMet(){
+  const near = parseFloat($("metN").value), an = parseFloat($("metA").value), M = D.mean, bg = css("--band");
+  plot($("metC"), {x: [-1504, 1504], y: [-90, 5], yt: [-80, -60, -40, -20, 0], xt: [-1500, -1000, -500, 0, 500, 1000, 1500], xf: v => fmt(v), xl: "Doppler (Hz)", yl: "Mean power (dBc)",
+    bands: [{x0: -near - 16, x1: near + 16, c: bg}, {x0: -1504, x1: -an - 16, c: bg}, {x0: an + 16, x1: 1504, c: bg}],
+    vl: [{x: -an - 16, c: css("--muted"), dash: [4, 3]}, {x: an + 16, c: css("--muted"), dash: [4, 3]}],
+    s: [{x: M.f, y: M[met.d + "_ref"], c: css("--ref")}, {x: M.f, y: M[met.d + "_ctrl"], c: css("--ctrl")}, {x: M.f, y: M[met.d + "_drone"], c: css("--drone")}]});
+  const fr = {}; ["drone", "ref", "ctrl"].forEach(k => fr[k] = frac(M[met.d + "_" + k], near, an));
+  const db = k => (10 * Math.log10(fr[k] / fr.ref)).toFixed(1) + " dB";
+  $("metT").innerHTML = "<tr><th>At " + met.d + " m</th><th class='n'>Off-zero fraction F</th><th class='n'>Relative to reflector</th></tr>" +
+    "<tr><td>Inspire 2</td><td class='n'>" + fr.drone.toExponential(2) + "</td><td class='n'>" + db("drone") + "</td></tr>" +
+    "<tr><td>Corner reflector</td><td class='n'>" + fr.ref.toExponential(2) + "</td><td class='n'>0.0 dB</td></tr>" +
+    "<tr><td>Mavic 2 Pro (control)</td><td class='n'>" + fr.ctrl.toExponential(2) + "</td><td class='n'>" + db("ctrl") + "</td></tr>";
+  $("metNo").textContent = fmt(near) + " Hz"; $("metAo").textContent = fmt(an) + " Hz";
+}
+["metN", "metA"].forEach(id => $(id).addEventListener("input", drawMet));
+$("metD").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { met.d = b.dataset.d; $("metD").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawMet(); }));
+$("metReset").addEventListener("click", () => { $("metN").value = 64; $("metA").value = 992; drawMet(); });
+draws.push(drawMet);
+
+/* ---------- box plot ---------- */
+function drawBox(){
+  const ctl = $("boxCtl").checked, keys = ctl ? ["drone", "ref", "ctrl"] : ["drone", "ref"], cols = {drone: css("--drone"), ref: css("--ref"), ctrl: css("--ctrl")};
+  const p = plot($("boxC"), {x: [0, 3], y: [1e-6, 2e-4], logy: true, yt: [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4], yf: v => v.toExponential(0).replace("e-", "e−"), yl: "Off-zero fraction F", m: {l: 62, b: 44}});
+  const g = p.g, dists = [4, 10, 16], bw = Math.min(46, p.pw / 3 / (keys.length + 1.2));
+  dists.forEach((d, i) => {
+    const cx = p.X(i + 0.5);
+    keys.forEach((k, j) => {
+      const b = D.box[d + "_" + k], x = cx + (j - (keys.length - 1) / 2) * (bw * 1.25), c = cols[k];
+      g.fillStyle = c; g.globalAlpha = .28;
+      b.pts.forEach((v, n) => { const jx = ((n * 37) % 100 / 100 - .5) * bw * .8; g.beginPath(); g.arc(x + jx, p.Y(v), 1.6, 0, 7); g.fill(); });
+      g.globalAlpha = 1; g.strokeStyle = c; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x, p.Y(b.q[0])); g.lineTo(x, p.Y(b.q[4])); g.moveTo(x - bw * .25, p.Y(b.q[0])); g.lineTo(x + bw * .25, p.Y(b.q[0])); g.moveTo(x - bw * .25, p.Y(b.q[4])); g.lineTo(x + bw * .25, p.Y(b.q[4])); g.stroke();
+      const yT = p.Y(b.q[3]), yB = p.Y(b.q[1]);
+      g.globalAlpha = .75; g.fillRect(x - bw / 2, yT, bw, Math.max(2, yB - yT)); g.globalAlpha = 1;
+      g.strokeStyle = css("--panel"); g.lineWidth = 2; g.beginPath(); g.moveTo(x - bw / 2, p.Y(b.q[2])); g.lineTo(x + bw / 2, p.Y(b.q[2])); g.stroke();
+    });
+    font(g, 13, false); g.fillStyle = css("--fg"); g.textAlign = "center"; g.textBaseline = "top"; g.fillText(d + " m", cx, p.m.t + p.ph + 8);
+    const a = D.box[d + "_drone"].q, r = D.box[d + "_ref"].q;
+    font(g, 11.5, true); g.fillStyle = p.muted; g.textBaseline = "bottom";
+    g.fillText("+" + (10 * Math.log10(a[2] / r[2])).toFixed(1) + " dB", cx, p.Y(a[4]) - 6);
+  });
+  font(g, 12, false); g.fillStyle = p.muted; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillText("Labelled distance", p.m.l + p.pw / 2, p.H - 3);
+}
+$("boxCtl").addEventListener("change", drawBox);
+draws.push(drawBox);
+
+/* ---------- all distances ---------- */
+function drawAll(){
+  const A = D.alld;
+  plot($("allC"), {x: [1, 31], y: [1e-6, 2e-3], logy: true, yt: [1e-6, 1e-5, 1e-4, 1e-3], yf: v => v.toExponential(0).replace("e-", "e−"), xt: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30], xl: "Labelled distance (m)", yl: "Median off-zero fraction F", m: {l: 62},
+    bands: [4, 10, 16].map(d => ({x0: d - .5, x1: d + .5, c: css("--band")})),
+    s: [{x: A.d, y: A.ref, c: css("--ref"), pts: true}, {x: A.d, y: A.ctrl, c: css("--ctrl"), pts: true}, {x: A.d, y: A.drone, c: css("--drone"), pts: true}]});
+}
+draws.push(drawAll);
+
+/* ---------- fine spectrum with model ---------- */
+const finX = D.fine.drone.map((_, i) => D.fine.f0 + i * D.fine.df);
+function drawFine(){
+  const fmax = D.model.model.f_max_hz, bp = D.model.blade_passage_hz.median, vl = [];
+  if ($("finBp").checked) for (let k = 1; k * bp < fmax + bp; k++) [-1, 1].forEach(s => vl.push({x: s * k * bp, c: css("--muted"), dash: [1, 3]}));
+  if ($("finCb").checked) for (let k = 1; k * 1000 / 14 <= 2500; k++) [-1, 1].forEach(s => vl.push({x: s * k * 1000 / 14, c: css("--comb"), dash: [2, 3]}));
+  [-1, 1].forEach(s => vl.push({x: s * fmax, c: css("--fg"), w: 1.6, dash: [7, 4]}));
+  plot($("finC"), {x: [-2500, 2500], y: [-95, -35], yt: [-90, -80, -70, -60, -50, -40], xt: [-2500, -2000, -1500, -1000, -500, 0, 500, 1000, 1500, 2000, 2500], xf: v => fmt(v), xl: "Doppler (Hz)", yl: "Mean power (dBc)", vl,
+    s: [{x: finX, y: D.fine.drone, c: css("--drone"), w: 1}, {x: finX, y: D.fine.ref, c: css("--ref"), w: 1.2}]});
+}
+["finBp", "finCb"].forEach(id => $(id).addEventListener("change", drawFine));
+draws.push(drawFine);
+
+/* ---------- distance scaling ---------- */
+function drawScale(){
+  const S = D.model.distance_scaling, lx = S.distances_m.map(Math.log10), e = S.excess_dbc;
+  const ref = S.distances_m.map(d => e.rotor[0] - 40 * Math.log10(d / S.distances_m[0]));
+  plot($("sclC"), {x: [Math.log10(1.8), Math.log10(17.5)], y: [-100, -40], yt: [-100, -90, -80, -70, -60, -50, -40], xt: lx, xf: v => String(Math.round(Math.pow(10, v))), xl: "Labelled distance (m), logarithmic", yl: "Mean line power (dBc)",
+    s: [{x: lx, y: ref, c: css("--muted"), dash: [6, 4]}, {x: lx, y: e.comb, c: css("--comb"), pts: true}, {x: lx, y: e.line71, c: css("--why-edge"), pts: true}, {x: lx, y: e.rotor, c: css("--drone"), pts: true, w: 2}]});
+}
+draws.push(drawScale);
+
+/* ---------- lifecycle ---------- */
+function redrawAll(){ draws.forEach(f => { try { f(); } catch (err) { console.error(err); } }); }
+dopUpdate(); rotUpdate(); stftUpdate(); redrawAll();
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(redrawAll, 120); });
+if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", redrawAll); }
+new MutationObserver(redrawAll).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawAll);
+
+const seen = new Set();
+if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id))); ["dopC", "rotC"].forEach(id => io.observe($(id))); } else { seen.add("dopC"); seen.add("rotC"); }
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!reduce && seen.has("dopC")) { dop.ph += dt * 5; drawDop(); }
+  if (rot.play && seen.has("rotC")) { rot.th += dt * 2 * Math.PI * 0.22 * (rotVals().f / 68); drawRot(); }
+  if (tone.s !== tone.target && !reduce) { const dir = tone.target > tone.s ? 1 : -1; tone.s = Math.max(0, Math.min(1, tone.s + dir * dt * 1.4)); drawTone(); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>

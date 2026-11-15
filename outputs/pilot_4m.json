@@ -1,0 +1,58 @@
+{
+  "distance_m": 4.0,
+  "sample_rate_hz": 65536.0,
+  "tone_shift_hz": -1024.0,
+  "stft": {
+    "window": "hann (periodic)",
+    "nperseg": 2048,
+    "hop": 512,
+    "overlap": 0.75,
+    "bin_hz": 32.0,
+    "window_ms": 31.25,
+    "two_sided": true,
+    "padding": "none"
+  },
+  "display": {
+    "span_hz": 1000.0,
+    "db_reference": "per-recording median carrier-bin power",
+    "color_range_db": [
+      -100.0,
+      0.0
+    ]
+  },
+  "pilot_metric": {
+    "near_hz": 64.0,
+    "analysis_hz": 1000.0,
+    "note": "pilot values, not the fixed analysis settings"
+  },
+  "drone": {
+    "path": "4m/Inspire 2/Raw File/Inspire 2_4m_001.mat",
+    "format": "MAT v5",
+    "variable": "data",
+    "stored_shape": [
+      16384,
+      1
+    ],
+    "n_samples": 16384,
+    "duration_s": 0.25,
+    "rms": 0.3167521974664482,
+    "observed_tone_hz": 1024.0,
+    "carrier_power_db": -9.978670149734832,
+    "off_zero_fraction_pilot": 8.267361338739415e-05
+  },
+  "reference": {
+    "path": "4m/Corner Reflector/Raw File/Corner Reflector_4m_001.mat",
+    "format": "MAT v7.3 (HDF5)",
+    "variable": "data",
+    "stored_shape": [
+      1,
+      16384
+    ],
+    "n_samples": 16384,
+    "duration_s": 0.25,
+    "rms": 0.3010286144838775,
+    "observed_tone_hz": 1024.0,
+    "carrier_power_db": -10.428469389130797,
+    "off_zero_fraction_pilot": 2.470883238408835e-06
+  }
+}
